@@ -1,0 +1,7 @@
+MRE Phantom 0.1.0
+Built: 30-Nov-2026 07:08:32
+MATLAB: 26.1.0.3312084 (R2026a) Update 4
+Platform: PCWIN64
+Runtime delivery: web
+Source validation passed. Runtime-only machine acceptance testing is a separate release step.
+Compiled executable smoke test passed on the development computer using R2026a runtime libraries. See smoke_test/PASS.txt. Runtime-only installation testing remains pending.

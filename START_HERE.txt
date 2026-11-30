@@ -1,0 +1,94 @@
+INTERACTIVE CYLINDRICAL PHANTOM (NEW)
+From the main MATLAB folder, run launch_mre_phantom.m or type:
+  launch_mre_phantom
+See INTERACTIVE_PHANTOM.txt for the circular-source model and controls.
+
+ORIGINAL 2D STRIP DEMO: HARMONIC AND SHORT MULTITONE EXCITATION
+
+In MATLAB, change folder to this directory, then:
+  validate_mre
+  R = run_mre_demo;
+
+All functions use base MATLAB. No package installation is required.
+
+Examples (each run writes into its outputDir; use separate folders to retain runs):
+  c = mre_defaults;
+  c.Gref = 5000;                  % G' at 60 Hz, Pa
+  c.lossRatios = [0.05 0.1 0.3];
+  c.driverWidth = 0.08;           % compare 30 mm and 80 mm
+  c.model = 'springpot';          % or 'kelvin-voigt'
+  c.view = 'shear';               % or 'total'
+  c.outputDir = fullfile(pwd,'output_springpot_80mm');
+  R = run_mre_demo(c);
+
+The MAT file contains physical displacements in meters, x/z grids, time,
+excitation and configuration. Figures include a Fig. 5-style phase sequence,
+shared-scale harmonic/transient comparison, and material dispersion curves.
+The GIF displays simulated time slowed down; its playback rate is not physical.
+
+PHYSICS
+Homogeneous, isotropic, small-strain plane-strain viscoelastic half-space.
+The strip extends infinitely out of the plane. This is NOT a circular-piston
+axisymmetric model and does not quantitatively reproduce the 2008 experiment.
+z increases into the tissue. The paper's in-plane Y is called z here.
+The surface has prescribed normal traction over a smoothed finite aperture,
+zero tangential traction, and zero applied traction outside that aperture.
+Outgoing P and SV potentials are solved in lateral spatial Fourier space.
+Their sum includes the surface response. The shear-only view is the SV
+potential contribution; it is NOT a removal of Rayleigh waves. No artificial
+absorption layer or reflection from a bottom wall is imposed.
+The lateral Fourier grid represents periodically repeated drivers. Padding
+reduces their effect, but especially low loss/low frequency needs convergence
+checks. validate_mre tests spatial convergence at 60 Hz, G'=3 kPa, ratio=0.1;
+it is not a certification of all possible parameter combinations.
+
+Time convention: exp(-i*omega*t), so passive G*=G'-i*G'' in the code.
+Physical loss modulus reported in figures/tables is positive G''.
+Kelvin-Voigt: G'=Gref, G''=omega*eta, eta=ratio*Gref/(2*pi*fref).
+Springpot: exponent a=2*atan(ratio)/pi, G* proportional to (-i*f)^a,
+normalized so that G'(fref)=Gref. G''/G'=ratio at ALL frequencies for this
+model; both moduli disperse. It is a finite-band phenomenological model.
+The 1-20 kPa input range is interpreted as STORAGE modulus, not |G*| or
+rho*c_phase^2. These quantities differ when damping is appreciable.
+
+EXCITATION AND FAIR COMPARISON
+Harmonic: steady-state 60 Hz. Burst: 120 ms sine-squared envelope containing
+30,60,90,120 Hz with specified weights, then band-limited at 180 Hz. This is
+a low-frequency trumpet-like multitone, not an actual acoustic trumpet recording.
+The burst has a 1 s periodic synthesis window with a 50 ms onset delay.
+Band limiting introduces small noncausal tails; extend Nt and compare fields
+to check temporal periodicity before quantitative transient inference.
+Both use the same PEAK APPLIED TRACTION, not equal delivered energy. Mechanical
+energy requires integral of traction times surface velocity, not pressure^2.
+The saved squared-pressure integral is explicitly not mechanical energy.
+Shared arrow and color scales preserve damping differences across panels.
+
+INTERPRETATION
+Amplitude reduction in these images includes diffraction, interference,
+source coupling and intrinsic attenuation. Do not fit a single centerline
+exponential and call it viscosity: the horizontal field has a symmetry node.
+Intrinsic alpha and phase speed are calculated from complex k, with amplitude
+decay exp(-alpha*distance). intrinsic_parameter_sweep.csv covers G'=1-20 kPa,
+reference loss ratios 0.05-0.5 and frequencies 30-120 Hz (Kelvin-Voigt).
+Loss-ratio scenarios are illustrative and are NOT inflammation/PHTN classes.
+
+The demo alone does not establish that a transient outperforms harmonic MRE.
+For that claim, compare single 60 Hz, sequential matched frequencies, and the
+burst using matched scan time and explicitly stated peak-displacement/energy
+constraints, calibrated driver transfer function, MRI gradient encoding,
+temporal sampling and phase noise. Fit the full complex fields jointly for
+Gref, loss, source amplitude (and geometry if uncertain), then compare bias,
+precision and detectable loss changes over repeated noise realizations.
+Sequential multifrequency harmonics are an essential control: extra frequency
+information and transient timing are separate possible advantages.
+No MRI acquisition, noise, heterogeneity, prestress or portal pressure is
+modeled here. No clinical discrimination or sensitivity result is claimed.
+
+REFERENCES
+Yin et al. MRI 26 (2008) 770-780, Fig. 5 and sections 2, 5.1.
+doi:10.1016/j.mri.2008.01.019
+Klatt et al., Assessment of liver viscoelasticity using multifrequency MRE:
+https://pubmed.ncbi.nlm.nih.gov/18666132/
+Garteiser et al., Necro-inflammatory activity grading with multifrequency MRE:
+https://pmc.ncbi.nlm.nih.gov/articles/PMC8481240/
+MATLAB FFT documentation: https://www.mathworks.com/help/matlab/ref/fft.html

@@ -1,0 +1,30 @@
+MRE PHANTOM - DEVELOPER RELEASE WORKFLOW
+
+Run from this project in MATLAB with MATLAB Compiler licensed:
+  releaseDir = build_mre_app('0.1.0','web');
+
+For a bundle that also contains the offline Runtime installer:
+  releaseDir = build_mre_app('0.1.0','installer');
+This option may download a large Runtime package during the build.
+
+The build validates the axisymmetric solver and GUI, then generates a Windows
+executable and installer in a new timestamped releases folder. Old releases
+are preserved. Keep editing the MATLAB source as usual, increment the version
+for a new release, and rerun this command. Existing executables do not change
+when source files change; each published version must be rebuilt.
+
+Before distributing a release:
+- Test installation on a supported Windows machine without MATLAB, using
+  only the matching Runtime. Test launch, both material models, harmonic and
+  burst modes, playback, close, and saving to a folder containing spaces.
+- Compare compiled numerical exports against the MATLAB reference results.
+- Confirm public app name, author/contact information and distribution terms.
+  No institutional endorsement or software license is assigned by this build.
+- Sign the executable and installer using your publisher certificate if
+  available. The generated artifacts are unsigned unless separately signed.
+- Distribute the installer, INSTALL_AND_USE.txt and BUILD_INFO.txt; keep build
+  logs and validation results with the internal release record.
+
+The standalone app preserves the numerical model. Runtime-only installation
+testing and publisher signing are separate from source validation.
+No public upload is performed by the build script.

@@ -1,0 +1,18 @@
+MATLAB: 26.1.0.3312084 (R2026a) Update 4
+App version: 0.1.0
+             tractionResidual: 9.9334e-16
+      quadratureRelativeError: 1.0716e-04
+          integratedLoadRatio: 0.9926
+    referenceAttenuation_Np_m: 10.8153
+          burstFrequencyCount: 80
+           guiCallbacksPassed: 1
+
+mcc -W 'winmain:MREPhantom,version=0.1.0' -T link:exe -d 'F:\OneDrive - Mayo Clinic\Documents\MATLAB\mre_viscoelastic\releases\0.1.0_20261130_070750\application' -v -X -Z autodetect -o MREPhantom -r C:\Users\mxy05\AppData\Local\Temp\tp5b98e7eb_5148_49e3_a817_a0a13e9c92f0\icon.ico 'F:\OneDrive - Mayo Clinic\Documents\MATLAB\mre_viscoelastic\mre_phantom_desktop.m'
+Compiler version: 26.1 (R2026a)
+Analyzing file dependencies. 
+Parsing file "F:\OneDrive - Mayo Clinic\Documents\MATLAB\mre_viscoelastic\mre_phantom_desktop.m"
+	(referenced from command line).
+Generating file "F:\OneDrive - Mayo Clinic\Documents\MATLAB\mre_viscoelastic\releases\0.1.0_20261130_070750\application\readme.txt".
+Packaging files
+Installer created at F:\OneDrive - Mayo Clinic\Documents\MATLAB\mre_viscoelastic\releases\0.1.0_20261130_070750\installer\MREPhantom_0_1_0_Setup.exe
+Release created: F:\OneDrive - Mayo Clinic\Documents\MATLAB\mre_viscoelastic\releases\0.1.0_20261130_070750

@@ -1,0 +1,59 @@
+MRE PHANTOM - WINDOWS INSTALLATION AND USE
+
+MATLAB is NOT required. MATLAB Runtime is free: users do not need to buy
+MATLAB, MATLAB Compiler, or a MATLAB license to run this application.
+
+INSTALL THE APP
+1. Download the MREPhantom_*_Setup installer supplied with this release.
+2. Run the installer and choose the application installation folder.
+3. If prompted, allow it to download and install the free MATLAB Runtime
+   from MathWorks. The web installer requires an Internet connection.
+4. Launch MREPhantom.exe from the installed application folder.
+   The first launch can take longer while the Runtime initializes.
+
+MANUAL MATLAB RUNTIME DOWNLOAD
+Official download page:
+https://www.mathworks.com/products/compiler/matlab-runtime.html
+For this initial release, choose R2026a, Windows 64-bit, Update 4 or newer
+within R2026a. A different release (for example R2026b) is not a substitute.
+Unzip the Runtime download, run its setup program, and follow its prompts.
+Then install/launch MRE Phantom. MATLAB Runtime does not require activation.
+For later app releases, check BUILD_INFO.txt for the MATLAB build version.
+Runtime must match that release at the same update level or newer.
+
+The standard app installer downloads Runtime as needed. It does not contain
+the full offline Runtime download. For offline computers, obtain Runtime on
+an Internet-connected computer and transfer it, or request an offline bundle.
+If organizational installation rules apply, ask your IT administrator to
+install the application and Runtime. Do not disable security software.
+
+USING THE SIMULATOR
+Adjust frequency, storage modulus G', loss modulus G'', geometry and source
+pressure, then click Update fields. Use Play, phase, depth, and view controls
+to inspect the calculated field. Playback is deliberately slowed.
+Save asks you to select a writable folder. It creates a timestamped subfolder
+containing control_panel.png and simulation.mat (numerical data and settings).
+MATLAB is not required to view the PNG. The MAT file is for further analysis;
+the app does not currently reload saved sessions.
+
+MODEL SCOPE
+This is an exploratory simulation of a homogeneous isotropic viscoelastic
+half-space with a circular normal pressure source. Kelvin-Voigt and springpot
+models are available. Side and bottom boundaries are matched: container-wall
+reflections are not simulated. The source specifies pressure rather than
+prescribed driver displacement. See INTERACTIVE_PHANTOM.txt for assumptions,
+sampling limitations, and interpretation of the displayed wave components.
+This release is a research simulation, not a validated clinical instrument.
+
+TROUBLESHOOTING
+- Missing Runtime: install the exact MATLAB release specified above.
+- Failed save: choose a writable folder with sufficient free disk space.
+- Low-loss/large-grid calculation warning: use the parameter guidance shown
+  by the app; the solver intentionally rejects some expensive combinations.
+- Startup error: include the message and MREPhantom_startup_error.txt from
+  your Windows temporary folder when reporting the issue to the distributor.
+- Include app version, Windows version, parameters and reproduction steps
+  when reporting a problem. No automatic update mechanism is included.
+
+Official installation documentation:
+https://www.mathworks.com/help/compiler/install-the-matlab-runtime.html

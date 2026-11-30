@@ -1,0 +1,3 @@
+Passed: GUI startup, calculation, timer playback, depth, Springpot, burst, PNG and MAT export.
+isdeployed=1
+MATLAB=26.1.0.3312084 (R2026a) Update 4
