@@ -1,6 +1,6 @@
 function report=validate_axisym(testGUI)
 if nargin<1, testGUI=true; end
-c=axisym_defaults; p=axisym_properties(c);
+c=axisym_defaults; c.sourceMode='Top pressure disk'; p=axisym_properties(c);
 % Cross-check the formulas found in the user's misc_160616_1d_loss_modulus.m.
 % Their modulus is density-normalized (numerically kPa at rho=1000).
 M=(c.Gp+1i*c.Gpp)/c.rho;
@@ -66,6 +66,7 @@ report=struct('tractionResidual',h.tractionResidual,'quadratureRelativeError',er
     'integratedLoadRatio',loadRatio,'referenceAttenuation_Np_m',alpha,'burstFrequencyCount',numel(b.frequency));
 if testGUI
     app=mre_phantom_app('on'); clean=onCleanup(@()app.Close()); %#ok<NASGU>
+    app.Controls.method.Value='Top pressure disk'; app.Controls.method.ValueChangedFcn([],[]); app.Update();
     assert(~isempty(app.GetSimulation()));
     assert(strcmp(app.Controls.view.Value,'Slow: surface + shear'));
     app.Controls.fps.Value=120; app.Controls.fps.ValueChangedFcn([],[]);
@@ -79,8 +80,12 @@ if testGUI
     app.Controls.time.Value=25;
     app.Controls.time.ValueChangedFcn([],[]);
     app.Controls.play.ButtonPushedFcn([],[]); pause(.35); app.Controls.play.ButtonPushedFcn([],[]);
-    app.Controls.target.ButtonPushedFcn([],[]); app.Update();
-    targetSim=app.GetSimulation(); assert(abs(targetSim.properties.roundTrip-.01)<1e-8);
+    originalLoss=app.Controls.Gpp.Value; app.Update();
+    targetSim=app.GetSimulation(); assert(isfield(targetSim,'interference'));
+    assert(strcmp(app.Controls.interference.Visible,'on') && ~isfield(app.Controls,'target'));
+    assert(app.Controls.Gpp.Value==originalLoss);
+    app.Controls.Gpp.ValueChangedFcn([],[]);
+    assert(contains(strjoin(app.Controls.interference.Value),'pending')); app.Update();
     app.Controls.excitation.Value='Short multitone burst'; app.Update();
     burstSim=app.GetSimulation(); assert(numel(burstSim.frequency)==80);
     app.Controls.time.Value=30; app.Controls.time.ValueChangedFcn([],[]);

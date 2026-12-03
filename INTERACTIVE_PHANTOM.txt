@@ -1,5 +1,35 @@
 START THE INTERACTIVE CYLINDRICAL PHANTOM APP
 
+VERSION 0.2.4: VIBRATING RIGID CONTAINER OPTION
+Select Vibrating rigid container under Vibration method for table-driven QC
+phantom excitation. Gel is bonded to the translating sidewall and bottom,
+with Bonded lid selected by default: the top also follows the prescribed
+container motion. Free surface remains available for an unbonded/open top.
+Set actual peak container motion in um.
+The gun stroke, table vibration transfer, contact loss and rocking are not
+calculated. Treat the container as translating uniformly along its axis.
+
+The new mode solves the full radial/axial vector response in a finite
+cylinder using base-MATLAB axisymmetric Q1 B-bar finite elements. Relative
+view subtracts container translation; laboratory view includes it. Neither
+view separates P from S waves. Side and top colors default to axial motion
+to show concentric fields. Physical amplitudes and end effects depend on
+geometry, compressibility and damping; auto scaling does not imply large
+shear displacement. Sidewall/bottom reflections and interference ARE included
+in this mode. The bottom panel assesses the computed relative field for a
+standing-like signature after Update fields. An amber warning suggests higher
+loss modulus or changes to diameter/height; parameters never change automatically.
+This heuristic is not a reflected-energy measurement and cannot exclude all
+interference. Changing geometry can improve or worsen a particular resonance.
+Higher loss also changes wavelength and reduces useful signal. Retain measured
+loss for a particular gel. Material shear lambda comes from the moduli,
+density and frequency; stationary ring spacing is not a stiffness measurement.
+See README.md for equations/checks and the standing-pattern explanation.
+
+THE REMAINDER OF THIS DOCUMENT DESCRIBES THE ORIGINAL TOP PRESSURE DISK MODE
+unless explicitly stated otherwise. It remains available with its original
+physical assumptions and settings.
+
 From your main MATLAB folder, run launch_mre_phantom.m (press Run), or type:
   launch_mre_phantom
 
@@ -122,12 +152,13 @@ shear-only estimate is small. Actual wall coupling requires another model.
 
 The 1% amplitude target was added as an exploratory design aid, not a
 user-specified threshold or an experimentally validated reflection limit.
-Set G'' for 1% shear return estimate changes the loss modulus explicitly,
-then requires Update fields. It selects the lowest positive loss modulus
-meeting the central-frequency attenuation target. At fixed G', alpha does
-not grow forever with loss: it peaks at G''/G'=sqrt(3). If the target is
-unreachable, the app asks for a larger phantom. This is a design estimate,
-not a promise that all experimental echoes are below 1%.
+The former Set G'' button is replaced by the automatic standing-pattern
+panel in both methods. For Top pressure disk, it examines slow axial motion
+(surface + shear), independent of the displayed component. It suggests
+higher loss modulus or a different disk diameter when appropriate. Phantom
+dimensions only change the observation region in this half-space model;
+there are no modeled wall echoes. This is a heuristic, not a validated
+reflection detector, and it never changes physical parameters automatically.
 
 TRANSIENT
 Short multitone burst uses f0, 1.5*f0 and 2*f0 with a sine-squared envelope.

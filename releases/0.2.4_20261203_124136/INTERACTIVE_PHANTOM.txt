@@ -1,0 +1,193 @@
+START THE INTERACTIVE CYLINDRICAL PHANTOM APP
+
+VERSION 0.2.4: VIBRATING RIGID CONTAINER OPTION
+Select Vibrating rigid container under Vibration method for table-driven QC
+phantom excitation. Gel is bonded to the translating sidewall and bottom,
+with Bonded lid selected by default: the top also follows the prescribed
+container motion. Free surface remains available for an unbonded/open top.
+Set actual peak container motion in um.
+The gun stroke, table vibration transfer, contact loss and rocking are not
+calculated. Treat the container as translating uniformly along its axis.
+
+The new mode solves the full radial/axial vector response in a finite
+cylinder using base-MATLAB axisymmetric Q1 B-bar finite elements. Relative
+view subtracts container translation; laboratory view includes it. Neither
+view separates P from S waves. Side and top colors default to axial motion
+to show concentric fields. Physical amplitudes and end effects depend on
+geometry, compressibility and damping; auto scaling does not imply large
+shear displacement. Sidewall/bottom reflections and interference ARE included
+in this mode. The bottom panel assesses the computed relative field for a
+standing-like signature after Update fields. An amber warning suggests higher
+loss modulus or changes to diameter/height; parameters never change automatically.
+This heuristic is not a reflected-energy measurement and cannot exclude all
+interference. Changing geometry can improve or worsen a particular resonance.
+Higher loss also changes wavelength and reduces useful signal. Retain measured
+loss for a particular gel. Material shear lambda comes from the moduli,
+density and frequency; stationary ring spacing is not a stiffness measurement.
+See README.md for equations/checks and the standing-pattern explanation.
+
+THE REMAINDER OF THIS DOCUMENT DESCRIBES THE ORIGINAL TOP PRESSURE DISK MODE
+unless explicitly stated otherwise. It remains available with its original
+physical assumptions and settings.
+
+From your main MATLAB folder, run launch_mre_phantom.m (press Run), or type:
+  launch_mre_phantom
+
+No extra toolbox is needed. The previous run_mre_demo remains available.
+Default phantom height is 200 mm. The damping-ratio readout shows both
+the dimensionless equivalent harmonic ratio and its percentage.
+
+SLOW WAVES AND RECORDING RATE (UPDATED)
+The default display is now Slow: surface + shear. The normal circular load
+now has a smooth zero-rim profile. The solver still calculates the full elastic response, but
+the display removes radiating P-wave contributions (horizontal wavenumber
+k <= real(kP)) and retains all SV plus evanescent P contributions. The latter
+are essential to the surface-wave polarization. This is a spatial wave-type
+decomposition, not a temporal low-pass filter. It is not an optical or MRI
+detectability mask; some slowly varying near-field displacement remains.
+Total fields are retained in saved data for numerical reference, but are no
+longer offered in the visualization menu. SV-only is a diagnostic alternative
+and is not the complete surface-wave displacement.
+
+Surface and bulk shear waves are generated together by the normal load.
+Surface motion decays on a wavelength-related depth scale; it does not change
+abruptly into a shear wave at one wavelength. No artificial depth cutoff is used.
+
+Recording rate: 1-240 fps, default 240. Camera samples advances by exactly
+1/fps in physical time and rounds the time slider to those same sample times.
+For harmonic fields, the camera record spans at least 0.2 s / four cycles,
+so sample phases are not artificially reset after each vibration cycle.
+Animation playback remains slowed and is NOT the chosen physical fps.
+MRE phase steps instead show synchronized phase/time offsets without camera
+quantization; this is a visualization, not an MR gradient-encoding simulation.
+
+The panel warns whenever any retained frequency is >= fps/2. At 240 fps,
+60 Hz has 4 samples/cycle; 120 Hz is the Nyquist boundary and is flagged;
+150 Hz can appear as a 90 Hz alias. The default 60 Hz burst retains spectral
+bins through 150 Hz, so it is flagged at 240 fps even though the center is
+60 Hz. Change the central frequency or excitation as appropriate; aliased
+frequencies are NOT silently deleted. For the current burst synthesis,
+f0 < 48 Hz keeps its entire retained spectrum below 120 Hz.
+
+A camera can only see optically accessible motion with sufficient contrast
+and displacement sensitivity. Interior slice colors are simulated/MRE views,
+not a promise that a phone sees through the phantom. Exposure integration,
+rolling shutter, pixel resolution and tracking noise are not modeled. Fast P
+waves and shear waves share the drive frequency, so frame rate alone cannot
+separate wave types. Saved view metadata includes fps and camera sample times.
+
+CONTROLS
+Choose central frequency, storage/shear modulus G' (kPa), loss modulus G''
+(kPa), density, phantom diameter and height, circular driver diameter, and
+center peak normal pressure. The source is coaxial and on the top surface.
+G' and G'' are defined at the chosen central frequency, not fixed at 60 Hz.
+After changing these inputs, click Update fields. Computation is cached;
+depth, phase/time, component, colors and arrow gain can then change immediately.
+Play animates the selected camera record or MRE phase cycle at a slowed rate.
+Save exports the current panel PNG and simulation MAT into a timestamped
+subfolder under mre_viscoelastic/output. Time, depth and display settings
+are included in the MAT file. Close stops and deletes the animation timer.
+
+TOP VIEW
+Pick the depth in mm. The circular disk shows either axial displacement u_z
+(out of the top-view plane) or signed radial displacement u_r. The arrows
+show the actual in-plane components u_x=u_r*cos(theta), u_y=u_r*sin(theta).
+Dashed circle: projected driver footprint. Outer circle: phantom extent.
+
+SIDE VIEW
+A central diametric section represents every azimuth because the phantom,
+load and material are axisymmetric. Colors show signed horizontal u_x;
+arrows show horizontal and axial displacement. The green line marks the
+top-view depth. u_r=0 on the symmetry axis. The opposite sides have opposite
+horizontal displacement, even though the radial solution is symmetric.
+All displacements are in micrometers, computed from the specified pressure.
+Auto color scales are separate for the two views and fixed over time for
+each solved case. Top-view auto scale adapts to the selected depth. To compare cases/depths,
+set the same manual color limit. Arrows are magnified for visibility and
+auto-scaled per case, so use physical color values for cross-case comparison.
+
+MATERIAL METRICS
+For exp(-i*omega*t), the implementation uses G=G'-i*G''; the physical loss
+modulus input is always positive. With k=omega*sqrt(rho/G):
+  shear phase speed = omega/real(k)
+  shear attenuation alpha = imag(k), Np/m (AMPLITUDE)
+  dB/cm = 8.6858896*alpha/100
+  amplitude decay length = 1/alpha
+  wavelength = 2*pi/real(k)
+  loss tangent = G''/G'
+  equivalent harmonic damping ratio zeta = G''/(2*G')
+  loss angle = atan(G''/G')
+  equivalent viscosity = G''/omega, Pa s
+Zeta is a specified equivalent harmonic convention, not a measured modal
+ring-down damping ratio. Storage modulus differs from |G*| and rho*c_phase^2.
+Kelvin-Voigt holds G' and eta constant across frequencies. Springpot holds
+loss tangent constant and gives power-law dispersion of both moduli.
+
+PHYSICS AND BOUNDARIES -- IMPORTANT FOR EXPERIMENT DESIGN
+This is a 3D AXISYMMETRIC circular traction source, solved by radial-wavenumber
+Hankel integrals (J0 and J1), not a rotated plane-strain strip. The source is
+a smooth drum-like pressure load p(r)=p0*(1-(r/a)^2)^2 for r<a, zero outside.
+Both pressure and its slope vanish at the rim. p0 is center peak pressure;
+total force is pi*a^2*p0/3. This is the simplified excitation envelope, NOT
+a prescribed membrane displacement or a fixed phantom rim. Membrane tension,
+mass, resonances and coupled contact mechanics are not solved. The
+model includes outgoing P and SV potentials and the free-top surface-wave
+response. SV-only display does NOT remove the Rayleigh contribution.
+
+The displayed cylinder has an ideal matched exterior on the side and bottom:
+material properties continue unchanged outside it. Thus there are NO container
+wall reflections in the calculated field. This is an absorbing-boundary ideal,
+not a simulation of a rigid glass/plastic container. The user-selected loss
+modulus remains unchanged throughout the material; no hidden damping is added.
+The source height/hardware dynamics, contact slip, prestress, heterogeneity,
+nonlinearity and MRI acquisition/noise are not modeled.
+
+Separately the panel estimates material shear attenuation to a wall and back:
+  exp(-2*alpha*L), L=min(height, radius-sourceRadius).
+This is an intrinsic plane-wave amplitude factor for a unit-reflection wall,
+referenced to the source region. It is NOT the reflection amplitude at every
+ROI, is not a bound on the full vector solution, and omits spreading, mode
+conversion and P/Rayleigh paths. P-wave echoes may persist even when this
+shear-only estimate is small. Actual wall coupling requires another model.
+
+The 1% amplitude target was added as an exploratory design aid, not a
+user-specified threshold or an experimentally validated reflection limit.
+The former Set G'' button is replaced by the automatic standing-pattern
+panel in both methods. For Top pressure disk, it examines slow axial motion
+(surface + shear), independent of the displayed component. It suggests
+higher loss modulus or a different disk diameter when appropriate. Phantom
+dimensions only change the observation region in this half-space model;
+there are no modeled wall echoes. This is a heuristic, not a validated
+reflection detector, and it never changes physical parameters automatically.
+
+TRANSIENT
+Short multitone burst uses f0, 1.5*f0 and 2*f0 with a sine-squared envelope.
+It starts after 2 central cycles and has adjustable duration (1-12 cycles).
+The synthesis uses an approximately 32-cycle periodic record and a 2.5*f0
+band limit. Band limiting causes small tails; slow waves in a large phantom
+can overlap adjacent records. The default harmonic solver is the primary
+interactive experiment-planning mode. Extend the record and check temporal
+convergence before using bursts for quantitative inference. Equal peak
+pressure does not imply equal mechanical energy or MRI acquisition time.
+
+NUMERICS
+Nonuniform wavenumber integration resolves the shear/Rayleigh region and
+smooth compact source profile. Refinement increases both cutoff and density. There are no lateral periodic replicas of the source.
+The visualization grid uses at least 8 points per shortest retained shear
+wavelength, with a memory guard for large broadband calculations. Extremely
+low loss has a quadrature guard instead of silently underresolving resonances.
+validate_axisym checks traction, symmetry, integrated load, reference formulas,
+quadrature refinement, material endpoints, burst synthesis and GUI callbacks.
+These checks are not a validation of all geometries or a finite rigid container.
+
+EXISTING CODE INSPECTED
+OLD files before 2024/kjg/wavesim/misc_160616_1d_loss_modulus.m
+OLD files before 2024/Loss Modulus/test.m and model.m
+The ff_cs2 and ff_atten formulas agree with the new explicit-density formulas
+after density normalization. Some old examples contain incomplete assignments
+or depend on workspace variables; the new app does not run or modify them.
+
+Files: axisym_field (forward solver), axisym_properties (material conversions),
+axisym_simulate (harmonic/burst), axisym_snapshot (view transformation),
+mre_phantom_app (interface), launch_mre_phantom (main-folder launcher).
+

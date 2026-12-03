@@ -1,0 +1,3 @@
+Passed: both vibration methods/materials, harmonic/burst, playback, depth/frame switching, bonded boundaries, automatic standing-pattern assessment without material changes, PNG/MAT export, and original solver.
+isdeployed=1
+MATLAB=26.1.0.3312084 (R2026a) Update 4

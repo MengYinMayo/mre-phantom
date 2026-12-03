@@ -1,5 +1,7 @@
 function s=axisym_simulate(c)
 % Cache frequency fields; phase/time/depth changes need NO new wave solve.
+container=axisym_is_container(c);
+if container, c.sourceMode='Vibrating rigid container'; end
 if strcmp(c.excitation,'Harmonic')
     s.frequency=c.f0; s.coefficient=1; s.duration=1/c.f0;
     s.driveTime=linspace(0,1/c.f0,129); s.drive=cos(2*pi*c.f0*s.driveTime);
@@ -17,17 +19,33 @@ else
     s.driveTime=t; s.duration=t(end);
 end
 % Sample the shortest retained shear wavelength with at least eight points.
-pp=axisym_properties(c,s.frequency); spacing=min(pp.wavelength)/8;
+pp=axisym_properties(c,s.frequency); points=8;
+if container, points=c.containerPointsPerWavelength; end
+spacing=min(pp.wavelength)/points;
 c.nr=max(c.nr,ceil(c.radius/spacing)+1); c.nz=max(c.nz,ceil(c.height/spacing)+1);
 assert(c.nr*c.nz*numel(s.frequency)<6e6, ...
     'This combination exceeds the interactive memory limit at 8 points/wavelength. Reduce the frequency or phantom dimensions.');
 s.config=c;
+if container
+    if ~isempty(c.progress), c.progress(0,numel(s.frequency)); end
+    s.config.sourceProfile='Bonded rigid sidewall and bottom; prescribed axial displacement';
+    mesh=container_mesh(c);
+    s.solver=mesh.solver;
+    s.containerDisplacement=c.containerAmplitude*ones(size(s.frequency));
+end
 for j=1:numel(s.frequency)
     if ~isempty(c.progress), c.progress(j,numel(s.frequency)); end
-    h=axisym_field(c,s.frequency(j));
+    if container
+        h=container_field(c,s.frequency(j),mesh);
+        s.relativez(:,:,j)=h.relativez;
+        s.relativeResidual(j)=h.relativeResidual;
+        s.dissipatedPower(j)=h.dissipatedPower;
+    else
+        h=axisym_field(c,s.frequency(j));
+        s.sr(:,:,j)=h.sr; s.sz(:,:,j)=h.sz;
+        s.slowr(:,:,j)=h.slowr; s.slowz(:,:,j)=h.slowz;
+    end
     s.ur(:,:,j)=h.ur; s.uz(:,:,j)=h.uz;
-    s.sr(:,:,j)=h.sr; s.sz(:,:,j)=h.sz;
-    s.slowr(:,:,j)=h.slowr; s.slowz(:,:,j)=h.slowz;
 end
 s.r=h.r; s.z=h.z; s.properties=axisym_properties(c);
 s.config.progress=[];

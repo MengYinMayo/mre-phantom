@@ -1,0 +1,22 @@
+MRE PHANTOM 0.2.4
+
+Both vibration methods now use the automatic standing-pattern warning panel.
+The former top-pressure Set G'' button and callback have been removed.
+Top pressure disk assesses slow axial motion (surface + shear), independent
+of the display selector. Suggestions refer to loss modulus and disk diameter.
+Phantom dimensions only change the observation region in this half-space
+model; there are no modeled side/bottom wall echoes. Container behavior and
+Vibrating rigid container / Bonded lid startup defaults are preserved.
+
+The indicator is an exploratory heuristic, not a validated reflection detector.
+No material parameters change automatically. See README.md for exact criteria.
+
+Both MATLAB solver/GUI validation suites and analytic diagnostic tests passed,
+including top-disk standing/traveling/zero-field cases, pending status after
+parameter changes, and no automatic loss change. The actual compiled executable
+passed both methods, material models, harmonic/burst, switching, playback and
+exports. The compiled top-disk panel screenshot was visually inspected.
+
+Built with MATLAB R2026a Update 4. Matching free Runtime is required.
+Separate Runtime-only installation remains untested. Artifacts are unsigned.
+No GitHub upload was performed.

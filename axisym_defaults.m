@@ -7,4 +7,8 @@ c.sourceProfile='Smooth zero-rim: (1-(r/a)^2)^2';
 c.nr=81; c.nz=61; c.refinement=1;
 c.model='Kelvin-Voigt'; c.excitation='Harmonic';
 c.burstCycles=4; c.progress=[];
+c.sourceMode='Vibrating rigid container';
+c.containerAmplitude=10e-6; % peak axial container displacement, not gun stroke
+c.containerTop='Bonded lid';
+c.containerPointsPerWavelength=12;
 end

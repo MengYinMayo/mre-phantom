@@ -1,5 +1,7 @@
 MRE PHANTOM - WINDOWS INSTALLATION AND USE
 
+VERSION 0.2.4: TOP PRESSURE DISK AND VIBRATING RIGID CONTAINER
+
 MATLAB is NOT required. MATLAB Runtime is free: users do not need to buy
 MATLAB, MATLAB Compiler, or a MATLAB license to run this application.
 
@@ -14,7 +16,7 @@ INSTALL THE APP
 MANUAL MATLAB RUNTIME DOWNLOAD
 Official download page:
 https://www.mathworks.com/products/compiler/matlab-runtime.html
-For this initial release, choose R2026a, Windows 64-bit, Update 4 or newer
+For this release, choose R2026a, Windows 64-bit, Update 4 or newer
 within R2026a. A different release (for example R2026b) is not a substitute.
 Unzip the Runtime download, run its setup program, and follow its prompts.
 Then install/launch MRE Phantom. MATLAB Runtime does not require activation.
@@ -28,6 +30,39 @@ If organizational installation rules apply, ask your IT administrator to
 install the application and Runtime. Do not disable security software.
 
 USING THE SIMULATOR
+Choose Vibration method:
+- Top pressure disk preserves the original circular pressure-source model.
+- Vibrating rigid container prescribes vertical translation of the container,
+  such as table-driven excitation. Gel is bonded to sidewall and bottom.
+  Startup defaults: Vibrating rigid container with Bonded lid. The gel is
+  bonded to the lid as well as the sidewall and bottom. Choose Free surface
+  for an open top or a lid that is not bonded to the gel.
+  Set Container peak motion in micrometers: this is the actual container
+  displacement amplitude, NOT the massage-gun stroke or an inferred pressure.
+  The app does not model the gun/table transfer function or contact loss.
+  Relative view subtracts rigid translation; laboratory view includes it.
+  Color defaults to axial motion to display concentric patterns. The finite
+  cylinder includes compressional motion, reflections and interference;
+  relative motion is not a pure shear-wave separation. Physical amplitudes
+  may be small even when auto-scaled rings look prominent.
+  Disk pressure/diameter do not apply in this mode.
+  The bottom panel checks the computed field after Update fields. An amber
+  warning indicates a substantial standing-like signature (a heuristic).
+  Try increasing loss modulus or changing diameter/height, then recalculate.
+  No parameters change automatically. A negative or inconclusive result
+  does not rule out interference. Geometry changes can shift resonances;
+  improvement is not guaranteed. See README.md for criteria and limitations.
+  Use measured loss when simulating a particular gel. Higher loss changes
+  phase speed/wavelength too and may strongly reduce useful signal.
+  Material shear lambda is computed from the moduli, density and frequency;
+  stationary ring spacing should not be used by itself to infer stiffness.
+
+Both vibration methods show the automatic standing-pattern panel. For Top
+pressure disk it assesses slow axial motion (surface + shear), independently
+of the display selector. Suggestions refer to loss modulus and disk diameter;
+this half-space model has no wall echoes. Phantom dimensions change the
+sampled region, not reflecting boundaries. No settings change automatically.
+
 Adjust frequency, storage modulus G', loss modulus G'', geometry and source
 pressure, then click Update fields. Use Play, phase, depth, and view controls
 to inspect the calculated field. Playback is deliberately slowed.
@@ -37,11 +72,13 @@ MATLAB is not required to view the PNG. The MAT file is for further analysis;
 the app does not currently reload saved sessions.
 
 MODEL SCOPE
-This is an exploratory simulation of a homogeneous isotropic viscoelastic
-half-space with a circular normal pressure source. Kelvin-Voigt and springpot
-models are available. Side and bottom boundaries are matched: container-wall
-reflections are not simulated. The source specifies pressure rather than
-prescribed driver displacement. See INTERACTIVE_PHANTOM.txt for assumptions,
+This is an exploratory simulation of homogeneous isotropic viscoelastic
+material. Kelvin-Voigt and springpot models are available. Top pressure disk
+uses a half-space with matched side/bottom continuation and no wall echoes.
+Vibrating rigid container uses a finite axisymmetric cylinder with prescribed
+bonded boundary motion; finite-boundary effects are included. No container
+flexibility, slip, nonlinear behavior or measured impact waveform is modeled.
+See README.md and INTERACTIVE_PHANTOM.txt for assumptions,
 sampling limitations, and interpretation of the displayed wave components.
 This release is a research simulation, not a validated clinical instrument.
 

@@ -2,9 +2,9 @@
 
 Mechanical wave field simulation for imaging parameter selection.
 
-An interactive MATLAB application for exploring the displacement produced by a circular, normally vibrating pressure source in a homogeneous viscoelastic medium. It supports Kelvin–Voigt and springpot materials, harmonic and short multitone excitation, and side/depth-slice views of the resulting waves.
+An interactive MATLAB application for exploring mechanical waves in a homogeneous viscoelastic phantom. Version 0.2.4 starts with **Vibrating rigid container** and **Bonded lid** selected. An automatic standing-pattern warning replaces the damping buttons in both methods and suggests manual changes to loss modulus or geometry. The original **Top pressure disk** option is preserved. Both support Kelvin–Voigt and springpot materials, harmonic and short multitone excitation, and side/depth-slice views.
 
-**Scope:** this is a mechanical forward simulator for MRE-related exploration. Material properties are inputs. It does not simulate an MR acquisition or reconstruct material properties from measured data. The displayed cylinder is an observation region in a half-space; it is not a finite phantom with reflecting container walls.
+**Scope:** this is a mechanical forward simulator for MRE-related exploration. Material properties are inputs; MR acquisition and inversion are not simulated. The top-pressure option uses an observation region in a half-space with no side/bottom reflections. The vibrating-container option instead solves a **finite cylinder**, with gelatin bonded to a vertically translating rigid sidewall and bottom and a bonded lid by default.
 
 ## Getting started
 
@@ -18,7 +18,7 @@ app = mre_phantom_app;
 
 The solver and interface use base MATLAB. Development and standalone packaging have been checked with MATLAB R2026a Update 4; compatibility with older releases has not been established.
 
-1. Choose frequency, storage and loss moduli, density, geometry, and source pressure.
+1. Choose **Vibration method**, then frequency, storage/loss moduli, density, and geometry. Set pressure for the top disk or peak container displacement for the vibrating container.
 2. Click **Update fields** after changing physical parameters.
 3. Adjust depth, phase/time, field component, color scale, or arrows without recomputing the frequency-domain fields.
 4. Use **Play** for slowed playback and **Save** to export the panel and numerical data.
@@ -149,7 +149,90 @@ $$
 - “Equivalent eta” has units Pa·s. It is constant for Kelvin–Voigt; it generally varies with frequency for the springpot.
 - Attenuation in dB/cm is $\alpha\,20/(100\ln 10)$, using an **amplitude** ratio.
 
-## Circular-source forward model
+## Vibrating rigid container: QC phantom excitation
+
+Select **Vibrating rigid container** to represent a table/container driven up and down, for example by a massage gun coupled to the table. The container is an ideal rigid body. Its axial motion is prescribed; the simulation does not calculate the gun–table–container transfer function, impact waveform, rocking, slipping, or loss of table contact. **Container peak motion (um)** is the actual container displacement amplitude, not the massage gun stroke. Use measured motion when quantitative amplitude is needed.
+
+Axial container excitation and shear generation from the cylindrical sidewall are described experimentally by [Arunachalam et al., MRM 2017, DOI 10.1002/mrm.26207](https://doi.org/10.1002/mrm.26207). [Schwartz et al., IEEE TBME 2016, DOI 10.1109/TBME.2016.2527825](https://doi.org/10.1109/TBME.2016.2527825) discusses cylindrical shear fields and end effects. These motivate the geometry; they do not validate this software implementation.
+
+### Finite-cylinder boundary conditions
+
+Coordinates remain $0\leq r\leq R$, $0\leq z\leq H$, with the top at $z=0$. For container displacement amplitude $A$ and time convention $e^{-i\omega t}$:
+
+$$
+U_r(R,z)=0,\quad U_z(R,z)=A,\qquad
+U_r(r,H)=0,\quad U_z(r,H)=A.
+$$
+
+These are no-slip/no-separation bonded conditions: the sidewall provides tangential loading and the bottom supplies axial loading. Axis regularity imposes $U_r(0,z)=0$. The default **Bonded lid** imposes the same displacement as the vibrating container at the top. The alternative **Free surface** imposes zero traction at $z=0$. It is a different physical condition; a lid separated from the gel by air should use **Free surface**.
+
+The vector equation is
+
+$$
+\nabla\cdot\boldsymbol\sigma+\rho\omega^2\mathbf U=0,
+\qquad
+\boldsymbol\sigma=2G_c\operatorname{dev}(\boldsymbol\varepsilon)
++K\operatorname{tr}(\boldsymbol\varepsilon)\mathbf I,
+\qquad
+\boldsymbol\varepsilon=\tfrac12(\nabla\mathbf U+\nabla\mathbf U^T).
+$$
+
+Both radial and axial displacements are solved. The finite model includes compressional response, shear, free-surface response, reflections, and interference; it does not make a P/S decomposition.
+
+### Standing patterns and reducing reverberation
+
+Continuous harmonic excitation of the entire cylindrical wall produces coherent converging waves. In a finite bonded cylinder, these coexist with returning waves and end effects. A low-loss material can therefore show a standing or partly standing pattern. Changing the display frame does not remove this interference. The cylindrical solutions and finite-length effects discussed by [Schwartz et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC5097039/) provide relevant background.
+
+Geometry affects resonances and modal shapes; it does **not** replace the material shear wavenumber. The app reports **Material shear lambda**, calculated from
+
+$$
+k_s=\omega\sqrt{\rho/(G'-iG'')},\qquad
+\lambda_s=\frac{2\pi}{\operatorname{Re} k_s},\qquad
+\alpha_s=\operatorname{Im} k_s.
+$$
+
+This depends on both moduli and density as well as frequency. Do not interpret spacing between stationary rings as this wavelength or use it alone to infer stiffness. Finite-height displacement also contains compressional motion; translation subtraction is not shear isolation.
+
+The bottom panel automatically assesses the calculated field after **Update fields**. An amber warning indicates a substantial **standing-like signature (heuristic)** and suggests increasing loss modulus or changing phantom diameter/height. It never changes material or geometry automatically. Changing parameters invalidates the previous assessment until recalculation. A negative or inconclusive result does not rule out interference.
+
+The same panel is available in **Top pressure disk** mode. Its suggestions refer to loss modulus and pressure-disk diameter. That half-space model has no side/bottom wall reflections; phantom dimensions change the observation region only. A standing-like signature there can reflect coherent wave-component superposition or near-field structure, not a measured wall echo. Neither mode automatically adjusts parameters.
+
+[axisym_interference.m](axisym_interference.m) examines axial container-relative phasors for the container, or slow axial (surface + shear) phasors for the top disk, in the interior ($0.1R$ to $0.9R$, $0.25H$ to $0.75H$). Each depth slice's radial weighted mean is removed **for assessment only**. With radial weights $w=r$, the phase-rigidity statistic is
+
+$$
+Q=\frac{|\sum w U_z^2|}{\sum w |U_z|^2}.
+$$
+
+The heuristic requires $Q\geq0.7$, at least two radial sign changes in the median interior slice after common-phase rotation, and an assessed radial span of at least one material wavelength. Samples below 10% of each profile's peak are excluded from the sign-change count. Motion at or below $10^{-10}$ of container amplitude (container mode) or the full slow-field peak (top-disk mode) is considered numerically negligible. The assessed field is fixed independently of the display selector and identified in the saved assessment. For bursts, only bins with drive power at least 10% of the strongest bin are assessed; the warning requires qualifying bins to contribute at least half of the assessed, drive-weighted displacement energy. These are exploratory thresholds, not validated sensitivity/specificity or reflected-energy measurements. Results are saved in `simulation.interference` (within the exported simulation struct).
+
+The metric can miss localized interference, strong attenuation can concentrate the field, and compressional or quasistatic spatial patterns can affect it. It is not a shear isolation or stiffness inversion. Analytic standing, traveling and mixed-wave tests check the implementation. The separate boundary-panel value $\exp(-2\alpha_s R)$ remains only a nominal plane-shear attenuation factor, not the warning criterion. Higher loss changes phase speed/wavelength and reduces useful signal. Changing geometry shifts resonances and may improve or worsen a particular field; recalculate and compare. Use measured parameters when representing an actual phantom.
+
+For a physical QC phantom, a mid-height slice away from the ends can help assess radial waves, but is not guaranteed free of end effects. Short bursts can help distinguish arrivals when propagation times are separated; the existing multitone synthesis is periodic and is not a validated reflection-free first-arrival experiment. The app retains the full finite-boundary solution. A perfectly one-way converging harmonic field through the axis would require changing the physical model, for example by adding an absorbing core; it cannot simply be imposed on this homogeneous bonded cylinder.
+
+### Discretization and moving frame
+
+[container_mesh.m](container_mesh.m) assembles axisymmetric bilinear quadrilateral elements using the $2\pi r$ volume weight, 2-by-2 Gauss quadrature, consistent mass, and element-averaged volumetric strain (B-bar) to reduce near-incompressible locking. Deviatoric strain retains full quadrature. This uses only base MATLAB; no PDE Toolbox is needed. For background on mean-dilatation correction, see [MOOSE's B-bar description](https://mooseframework.inl.gov/modules/solid_mechanics/VolumetricLocking.html).
+
+Writing the displacement as $\mathbf U=\mathbf W+A\mathbf e_z$, [container_field.m](container_field.m) solves
+
+$$
+\left(G_c\mathbf K_{\mathrm{dev}}+K\mathbf K_{\mathrm{vol}}
+-\rho\omega^2\mathbf M\right)\mathbf W
+=\rho\omega^2\mathbf M A\mathbf e_z
+$$
+
+on unconstrained degrees of freedom, with $\mathbf W=0$ at the bonded faces. The matrices exclude their material coefficients. The relative and laboratory frames are:
+
+- **Container: relative**: $\mathbf W$, subtracting instantaneous rigid container translation. This is the default view for the new mode.
+- **Container: laboratory**: $\mathbf U$, including rigid translation.
+
+Subtracting translation is not a shear-wave filter. A nearly incompressible gel with a driven bottom can move largely as a rigid body; small relative fields, finite-height effects, damping, and resonances affect ring contrast. Auto scaling makes small fields visible but does not amplify the saved physical values. Check the colorbar units before interpreting amplitude. A depth-independent infinite-cylinder formula such as $A J_0(k_sr)/J_0(k_sR)$ is useful as an idealized shear benchmark, but does not enforce this finite model's driven bottom and free top.
+
+Both side- and top-view colors default to axial displacement for this mode. The heavy U-shaped line in the side view denotes the moving bonded wall and bottom. Geometry is drawn at rest; displacements are shown by colors/arrows, not by moving the plotted container boundary. The drive graph reports container displacement. Disk diameter, pressure, and the half-space 1% return estimator are inactive.
+
+Harmonic motion uses $A\cos(2\pi f_0t)$. Burst mode applies the normalized waveform described below to container displacement rather than pressure. The waveform is an idealized commanded motion, not a measured massage-gun signal. The finite mesh uses at least 12 points per shortest retained shear wavelength, with a 40,000-node limit; broadband calculations can be slower than the original solver. Near resonances or very low loss, check refinement before quantitative use.
+
+## Circular-source forward model (Top pressure disk)
 
 The following equations describe [axisym_field.m](axisym_field.m). **The particular source profile, spectral solution, display decomposition, and numerical settings are this app's implementation; they are not presented as a solver supplied or validated by Manduca et al.**
 
@@ -259,7 +342,7 @@ The “slow” selector is a spatial wave-component decomposition, not a tempora
 
 Implementation: [axisym_simulate.m](axisym_simulate.m).
 
-For harmonic excitation, the center pressure is $p_0\cos(2\pi f_0t)$ and the app caches one complex frequency field.
+For harmonic excitation, the top-disk center pressure is $p_0\cos(2\pi f_0t)$, or the container displacement is $A\cos(2\pi f_0t)$, and the app caches one complex frequency field.
 
 For the short multitone burst, let $t_s=2/f_0$, $T_b=N_c/f_0$, and
 
@@ -290,7 +373,7 @@ The DFT synthesis period is $N/f_{\mathrm{synth}}=32/f_0$; the last stored time 
 
 ## Attenuation-to-boundary estimate
 
-The “1% shear return” control uses a separate plane-wave estimate; it does not add reflections to the field. With
+For **Top pressure disk only**, the boundary readout uses a separate plane-wave estimate; it does not add reflections to the field. With
 
 $$
 L=\min(H,R-a),\qquad A_{\mathrm{return}}=e^{-2\alpha L},
@@ -308,7 +391,7 @@ At fixed $G'$, attenuation is not monotonic in $G''$: it peaks at $G''/G'=\sqrt{
 
 ## Views, sampling, and exports
 
-The side view is a diametric slice: radial displacement changes sign across the axis, while axial displacement is symmetric. Top-view vectors use $u_x=u_r\cos\theta$ and $u_y=u_r\sin\theta$; color shows axial or signed radial displacement at the selected depth. Depth is linearly interpolated.
+The side view is a diametric slice: radial displacement changes sign across the axis, while axial displacement is symmetric. Side-view color can show horizontal or axial displacement. Top-view vectors use $u_x=u_r\cos\theta$ and $u_y=u_r\sin\theta$; color shows axial or signed radial displacement at the selected depth. Depth is linearly interpolated. Container-mode exported fields `ur`/`uz` are laboratory-frame complex amplitudes; `relativez` subtracts the container motion, and `view.component` records which frame was displayed.
 
 **Camera samples** uses physical sampling times $t_n=n/f_{\mathrm{camera}}$ and flags aliasing when any retained frequency is at or above $f_{\mathrm{camera}}/2$. At the default 240 fps, the Nyquist frequency is 120 Hz. The default 60 Hz burst retains bins through 150 Hz and therefore triggers the warning. These samples do not model exposure, rolling shutter, tracking noise, or seeing through an opaque phantom.
 
@@ -329,6 +412,8 @@ Defaults from [axisym_defaults.m](axisym_defaults.m):
 | Observation diameter / height | 250 / 200 mm |
 | Driver diameter | 30 mm |
 | Center peak pressure | 10 Pa |
+| Vibration method | Vibrating rigid container |
+| Container peak displacement / top | 10 um / bonded lid |
 | Material / excitation | Kelvin–Voigt / harmonic |
 
 The observation grid starts at 81 radial by 61 depth points and increases to provide at least eight points per shortest retained shear wavelength. The frequency-grid product must remain below six million points, and the quadrature has a separate limit of fewer than 100,000 wavenumbers. These guards do not guarantee convergence over every input combination.
@@ -338,10 +423,11 @@ Run the existing validation from this project folder:
 ```matlab
 if ~isfolder('output'), mkdir('output'); end
 report = validate_axisym(true);  % includes GUI callbacks and exports
+containerReport = validate_container(true); % finite-cylinder mechanics and GUI
 % report = validate_axisym(false); % numerical checks only
 ```
 
-Checks cover material conversions, traction residuals, axis symmetry, quadrature refinement, integrated load, source-profile recovery, burst synthesis, and sampling behavior. Passing these checks is not experimental validation or a validation of rigid-container physics.
+The original tests cover material conversions, traction residuals, axis symmetry, quadrature refinement, integrated load, source-profile recovery, burst synthesis, and sampling. Container tests additionally check mass/strain integration, an independently specified Bessel shear solution, bonded boundary displacements, amplitude linearity, positive dissipation, the low-frequency rigid-motion limit, relative-field mesh convergence, and mode switching. Passing these tests is numerical verification, not experimental validation of the physical phantom or massage-gun coupling.
 
 ## Source organization and deployment
 
@@ -351,11 +437,13 @@ Checks cover material conversions, traction residuals, axis symmetry, quadrature
 | `axisym_defaults.m` | Default physical and numerical parameters |
 | `axisym_properties.m` | Material models and derived metrics |
 | `axisym_field.m` | Circular-load spectral forward solution |
+| `container_mesh.m`, `container_field.m` | Finite-cylinder B-bar assembly and prescribed-container response |
 | `axisym_simulate.m` | Frequency synthesis and cached fields |
 | `axisym_components.m`, `axisym_snapshot.m` | Component selection and snapshot reconstruction |
 | `axisym_recording.m` | Camera sampling and aliasing checks |
 | `axisym_loss_for_return.m` | Plane-shear return design estimate |
 | `validate_axisym.m` | Numerical and GUI validation |
+| `validate_container.m` | Finite-cylinder mechanics and GUI validation |
 | `mre_phantom_desktop.m`, `mre_deployment_smoke.m` | Standalone entry point and executable check |
 | `build_mre_app.m` | Versioned Windows executable and installer build |
 
@@ -364,14 +452,14 @@ The earlier `run_mre_demo.m` and supporting `mre_*` solver/plot files implement 
 To build a Windows distribution with MATLAB Compiler:
 
 ```matlab
-releaseDir = build_mre_app('0.1.0','web');
+releaseDir = build_mre_app('0.2.4','web');
 ```
 
 Choose a new version for a changed release. Use `'installer'` instead of `'web'` to bundle Runtime for offline installation. See [release workflow](RELEASE_WORKFLOW.txt). Source edits require rebuilding; they do not update already distributed executables.
 
 ## Interpretation limits
 
-The current model excludes heterogeneity, anisotropy, nonlinear/prestressed mechanics, poroelasticity, finite-container reflections, driver hardware dynamics, and MRI acquisition/noise/inversion. Displacement decay in a map combines material attenuation with interference, spreading, and source geometry; it should not be interpreted as a direct viscosity measurement from a single amplitude profile. The implementation is an exploratory simulation and does not establish clinical performance.
+Both modes exclude heterogeneity, anisotropy, nonlinear/prestressed mechanics, poroelasticity, driver/table hardware dynamics, and MRI acquisition/noise/inversion. Top pressure disk excludes side/bottom reflections; Vibrating rigid container includes finite-boundary response under its bonded conditions. Neither models slipping adhesion or container flexibility. Displacement decay combines attenuation with interference, spreading, and geometry; it should not be interpreted as a direct viscosity measurement from a single amplitude profile. The implementation is an exploratory simulation and does not establish clinical performance.
 
 ## Reference
 
