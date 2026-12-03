@@ -1,4 +1,9 @@
 INTERACTIVE CYLINDRICAL PHANTOM (NEW)
+Version 0.2.4 starts with Vibrating rigid container and Bonded lid selected.
+Top pressure disk preserves the original solver as an alternative. Container
+mode models gel bonded to sidewall and bottom, and to the lid by default.
+Free surface is available for an open/unbonded top. See README.md for
+the finite-cylinder equations and INSTALL_AND_USE.txt for standalone setup.
 From the main MATLAB folder, run launch_mre_phantom.m or type:
   launch_mre_phantom
 See INTERACTIVE_PHANTOM.txt for the circular-source model and controls.

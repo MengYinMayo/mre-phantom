@@ -20,4 +20,8 @@ p.viscosity=-imag(G)./(2*pi*f); % equivalent eta; constant only for KV
 p.clearance=min(c.height,c.radius-c.sourceRadius);
 p.roundTrip=exp(-2*p.alpha*p.clearance);
 p.requiredClearance=log(100)./(2*p.alpha); % 1% AMPLITUDE, unit reflection
+if axisym_is_container(c)
+    % The half-space disk-to-wall estimate does not describe a driven wall.
+    p.clearance=NaN; p.roundTrip=NaN(size(p.alpha)); p.requiredClearance=NaN(size(p.alpha));
+end
 end
