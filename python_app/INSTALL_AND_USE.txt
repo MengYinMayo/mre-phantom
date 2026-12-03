@@ -1,0 +1,30 @@
+MRE PHANTOM PYTHON — WINDOWS PORTABLE APPLICATION
+
+1. Extract the entire release ZIP to a writable folder.
+2. Open the MREPhantomPython folder and run MREPhantomPython.exe.
+3. Keep the _internal directory beside the EXE. Moving only the EXE will fail.
+
+No Python, MATLAB or MATLAB Runtime installation is needed to run this bundle.
+It is a portable application, not an installer. It does not require Internet
+access during simulation. First launch may take longer while libraries load.
+
+The default is Vibrating rigid container with Bonded lid. Choose Free surface
+for an open/unbonded top. Top pressure disk preserves the matched half-space
+model. Set parameters and click Update fields; calculation runs in a background
+worker. Wait for it to finish before closing the application.
+
+Play is slowed for visualization. Slice depth and display selections do not
+re-solve the wave field. Physical parameter changes require Update fields.
+The automatic warning is an exploratory standing-pattern heuristic; it cannot
+exclude all interference and does not adjust loss modulus automatically.
+
+Save asks for an output folder and creates a new timestamped subfolder:
+  control_panel.png  — complete interface
+  wave_fields.png    — plots
+  simulation.npz     — complete NumPy arrays, readable without pickle
+  simulation.mat     — MATLAB-compatible arrays/settings
+  settings.json      — physical and display settings
+
+See README.md for model limits, validation and source/build instructions.
+Third-party notices are in THIRD_PARTY_LICENSES. The executable is unsigned.
+Clean-machine testing on another Windows computer remains a separate check.

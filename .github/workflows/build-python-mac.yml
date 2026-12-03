@@ -1,0 +1,66 @@
+name: Build Python app for Mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/python-mac-build']
+    paths: ['python_app/**', '.github/workflows/build-python-mac.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            architecture: arm64
+          - runner: macos-15-intel
+            architecture: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: python_app
+    env:
+      QT_QPA_PLATFORM: offscreen
+      MPLCONFIGDIR: ${{ runner.temp }}/mre-matplotlib
+      OPENBLAS_NUM_THREADS: '2'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install native Mac dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compare with MATLAB and check mechanics
+        run: python validate.py --reference validation/reference
+      - name: Check source GUI
+        run: python app.py --smoke-test validation/gui_test
+      - name: Build and test native app
+        run: python build.py
+      - name: Upload tested Mac package
+        uses: actions/upload-artifact@v4
+        with:
+          name: MREPhantomPython_mac_${{ matrix.architecture }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            python_app/releases/*_mac_*/*.zip
+            python_app/releases/*_mac_*/SHA256SUMS.txt
+            python_app/releases/*_mac_*/COMPLETE.txt
+            python_app/releases/*_mac_*/SOURCE_SHA256.json
+            python_app/releases/*_mac_*/validation/*.json
+      - name: Upload diagnostic logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac_${{ matrix.architecture }}_failure_logs
+          retention-days: 7
+          path: |
+            python_app/releases/**/*.log
+            python_app/releases/**/FAIL.txt
+            python_app/validation/gui_test/FAIL.txt

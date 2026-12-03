@@ -1,0 +1,17 @@
+MRE PHANTOM PYTHON - macOS
+
+Use mac_arm64 for Apple Silicon (M-series) or mac_x86_64 for Intel Macs.
+Extract the ZIP in Finder and move MREPhantomPython.app to Applications.
+No Python or MATLAB Runtime installation is required for the completed app.
+The GitHub builds target macOS 15 or newer; older systems are not tested.
+
+Builds have only an ad-hoc signature and are not Apple-notarized. macOS may
+block opening an Internet-downloaded app. Public distribution with an Apple
+Developer ID and notarization requires the publisher's account/certificate.
+Do not disable system security protections. Follow your institution's policy.
+
+Defaults, models, controls and exports match the Windows Python application.
+See README.md for scientific assumptions and validation scope.
+Build records distinguish automated macOS runner tests from testing on an
+independent user's MacBook. A COMPLETE.txt marker is created only after the
+native executable has passed its tests. INCOMPLETE builds are not releases.
