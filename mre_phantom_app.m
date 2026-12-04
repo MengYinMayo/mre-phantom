@@ -3,21 +3,24 @@ function app=mre_phantom_app(visibility)
 % Run: mre_phantom_app
 % Returns handles/callbacks for repeatable GUI testing; no extra toolboxes.
 if nargin<1, visibility='on'; end
-c0=axisym_defaults; S=[]; busy=false; dirtyFlag=false; frameTime=0; phand=struct;
-F=uifigure('Name','MRE Phantom 0.2.4 | top source / vibrating container', ...
+c0=axisym_defaults; S=[]; T=[]; busy=false; dirtyFlag=false; frameTime=0;
+F=uifigure('Name','MRE Phantom 0.3.6 | two-material comparison', ...
     'Position',[40 40 1480 940],'Visible',visibility,'Color',[.96 .97 .99]);
 F.CloseRequestFcn=@closeApp;
-root=uigridlayout(F,[1 2]); root.ColumnWidth={405,'1x'};
+root=uigridlayout(F,[1 2]); root.ColumnWidth={385,'1x'};
 panel=uipanel(root,'Title','Experiment controls');
-g=uigridlayout(panel,[27 2]); g.ColumnWidth={200,'1x'};
-g.RowHeight=[{26} repmat({24},1,21) {34,120,85,40,90}];
+g=uigridlayout(panel,[27 2]); g.ColumnWidth={165,'1x'};
+g.RowHeight=[{26} repmat({24},1,21) {34,0,110,65,0}];
+g.RowHeight([4 5])={24,24};
 g.Scrollable='on'; g.RowSpacing=2;
 heading=uilabel(g,'Text','Homogeneous cylindrical phantom','FontWeight','bold');
 heading.Layout.Row=1; heading.Layout.Column=[1 2];
 ui.method=choice(2,'Vibration method',{'Top pressure disk','Vibrating rigid container'}); ui.method.ValueChangedFcn=@methodChanged;
 ui.f0=number(3,'Central frequency (Hz)',c0.f0,[10 200]);
-ui.Gp=number(4,'Storage / shear G'' (kPa)',c0.Gp/1000,[.1 100]);
-ui.Gpp=number(5,'Loss modulus G'''' (kPa)',c0.Gpp/1000,[.001 100]);
+ui.palette=choice(4,'Zero-motion color',{'Black (awave)','White (blue-white-red)'}); ui.palette.ValueChangedFcn=@displayChanged;
+ui.arrowGain=number(5,'Vector gain (0 = hide)',1,[0 20]); ui.arrowGain.ValueChangedFcn=@displayChanged;
+ui.arrowGain.Tooltip='Shared magnification. Cut plane: radial in-plane motion; vertical faces: radial and axial motion.';
+
 ui.rho=number(6,'Density (kg/m^3)',c0.rho,[500 2000]);
 ui.diameter=number(7,'Phantom diameter (mm)',2*c0.radius*1000,[20 600]);
 ui.height=number(8,'Phantom height (mm)',c0.height*1000,[10 400]);
@@ -29,34 +32,53 @@ ui.model=choice(13,'Frequency dependence',{'Kelvin-Voigt','Springpot'});
 ui.excitation=choice(14,'Excitation',{'Harmonic','Short multitone burst'});
 ui.cycles=number(15,'Burst length (central cycles)',c0.burstCycles,[1 12]);
 ui.view=choice(16,'Displacement field / frame',{'Slow: surface + shear','Shear (SV)'}); ui.view.ValueChangedFcn=@displayChanged;
-ui.topColor=choice(17,'Top-view color',{'Axial u_z','Radial u_r'}); ui.topColor.ValueChangedFcn=@displayChanged;
-ui.sideColor=choice(18,'Side-view color',{'Horizontal u_x','Axial u_z'}); ui.sideColor.ValueChangedFcn=@displayChanged;
-ui.depth=number(19,'Top-view depth (mm)',30,[0 c0.height*1000]); ui.depth.ValueChangedFcn=@displayChanged;
+ui.topColor=choice(17,'Wavefield color',{'Axial u_z','Radial u_r'}); ui.topColor.ValueChangedFcn=@displayChanged;
+ui.azimuth=number(18,'View azimuth (deg)',-45,[-180 180]); ui.azimuth.ValueChangedFcn=@displayChanged;
+ui.depth=number(19,'Cut depth from top (mm)',c0.height*1000/2,[0 c0.height*1000]); ui.depth.ValueChangedFcn=@displayChanged;
 lab=uilabel(g,'Text','Phase / record position (%)'); lab.Layout.Row=20; lab.Layout.Column=1;
 ui.time=uislider(g,'Limits',[0 100],'Value',0,'MajorTicks',[], ...
     'ValueChangedFcn',@timeChanged,'ValueChangingFcn',@timeDragging);
 ui.time.Layout.Row=20; ui.time.Layout.Column=2;
 ui.colorLimit=number(21,'Color limit (um; 0 = auto)',0,[0 100000]); ui.colorLimit.ValueChangedFcn=@displayChanged;
-ui.arrowGain=number(22,'Arrow display gain',1,[.1 20]); ui.arrowGain.ValueChangedFcn=@displayChanged;
+ui.elevation=number(22,'View elevation (deg)',25,[-85 85]); ui.elevation.ValueChangedFcn=@displayChanged;
 bg=uigridlayout(g,[1 3]); bg.Layout.Row=23; bg.Layout.Column=[1 2]; bg.Padding=0;
 ui.update=uibutton(bg,'Text','Update fields','ButtonPushedFcn',@compute);
 ui.play=uibutton(bg,'Text','Play','ButtonPushedFcn',@playPause);
 ui.save=uibutton(bg,'Text','Save','ButtonPushedFcn',@saveResults);
-ui.metrics=uitextarea(g,'Editable','off','FontName','Consolas','FontSize',12);
-ui.metrics.Layout.Row=24; ui.metrics.Layout.Column=[1 2];
-ui.boundary=uitextarea(g,'Editable','off','FontSize',12);
+ui.boundary=uitextarea(g,'Editable','off','FontSize',11);
 ui.boundary.Layout.Row=25; ui.boundary.Layout.Column=[1 2];
 ui.status=uilabel(g,'Text','Initializing...','WordWrap','on');
 ui.status.Layout.Row=26; ui.status.Layout.Column=[1 2];
-ui.interference=uitextarea(g,'Editable','off','FontSize',11, ...
-    'Value',{'Update fields to assess standing-wave signatures.'});
-ui.interference.Layout.Row=27; ui.interference.Layout.Column=[1 2];
-right=uigridlayout(root,[4 2]); right.RowHeight={'1x',170,36,95}; right.ColumnWidth={'1x','1x'};
-axSide=uiaxes(right); axSide.Layout.Row=1; axSide.Layout.Column=1;
-axTop=uiaxes(right); axTop.Layout.Row=1; axTop.Layout.Column=2;
+right=uigridlayout(root,[4 2]); right.RowHeight={'1x',125,36,105}; right.ColumnWidth={'1x','1x'};
+materialPanels=cell(1,2); axesCompare=gobjects(1,2);
+for k=1:2
+    panelK=uipanel(right,'Title',sprintf('Phantom %c','A'+k-1),'FontWeight','bold');
+    panelK.Layout.Row=1; panelK.Layout.Column=k;
+    mg=uigridlayout(panelK,[5 4]); mg.ColumnWidth={'1x',80,'1x',80};
+    mg.RowHeight={30,'1x',75,80,24}; mg.Padding=[5 5 5 5];
+    uilabel(mg,'Text','Storage G'' (kPa)');
+    gp=uieditfield(mg,'numeric','Value',c0.Gp/1000,'Limits',[.1 100],'ValueChangedFcn',@changed);
+    uilabel(mg,'Text','Loss G'''' (kPa)');
+    gpp=uieditfield(mg,'numeric','Value',c0.Gpp/1000,'Limits',[.001 100],'ValueChangedFcn',@changed);
+    if k==2, gp.Value=5; gpp.Value=1; end
+    plotPanel=uipanel(mg,'BorderType','none'); plotPanel.Layout.Row=2; plotPanel.Layout.Column=[1 4];
+    plotGrid=uigridlayout(plotPanel,[1 1]); plotGrid.Padding=0;
+    ax=uiaxes(plotGrid); axesCompare(k)=ax;
+    metrics=uitextarea(mg,'Editable','off','FontSize',11); metrics.Layout.Row=3; metrics.Layout.Column=[1 4];
+    warningBox=uitextarea(mg,'Editable','off','FontSize',11); warningBox.Layout.Row=4; warningBox.Layout.Column=[1 4];
+    legendLabel=uilabel(mg,'Text','Solid: cut / below     Dotted: geometry above cut','FontSize',10);
+    legendLabel.Layout.Row=5; legendLabel.Layout.Column=[1 4];
+    materialPanels{k}=struct('Gp',gp,'Gpp',gpp,'metrics',metrics,'interference',warningBox,'legend',legendLabel, ...
+        'plotPanel',plotPanel,'plotGrid',plotGrid);
+end
+ui.Gp=materialPanels{1}.Gp; ui.Gpp=materialPanels{1}.Gpp;
+ui.GpB=materialPanels{2}.Gp; ui.GppB=materialPanels{2}.Gpp;
+ui.metrics=materialPanels{1}.metrics; ui.metricsB=materialPanels{2}.metrics;
+ui.interference=materialPanels{1}.interference; ui.interferenceB=materialPanels{2}.interference;
+axSide=axesCompare(1); axTop=axesCompare(2);
 axDrive=uiaxes(right); axDrive.Layout.Row=2; axDrive.Layout.Column=1;
 axAtt=uiaxes(right); axAtt.Layout.Row=2; axAtt.Layout.Column=2;
-for ax=[axSide axTop axDrive axAtt]
+for ax=[axesCompare axDrive axAtt]
     disableDefaultInteractivity(ax); ax.Toolbar.Visible='off';
 end
 capture=uigridlayout(right,[1 4]); capture.Layout.Row=3; capture.Layout.Column=[1 2];
@@ -64,16 +86,18 @@ capture.ColumnWidth={120,80,110,'1x'}; capture.Padding=0;
 uilabel(capture,'Text','Recording rate (fps)');
 ui.fps=uieditfield(capture,'numeric','Value',240,'Limits',[1 240],'ValueChangedFcn',@captureChanged);
 uilabel(capture,'Text','Time sampling');
-ui.sampling=uidropdown(capture,'Items',{'Camera samples','MRE phase steps'},'ValueChangedFcn',@captureChanged);
+ui.sampling=uidropdown(capture,'Items',{'Camera samples','MRE phase steps'},'Value','MRE phase steps','ValueChangedFcn',@captureChanged);
 note=uilabel(right,'Text','','WordWrap','on','FontSize',12);
 note.Layout.Row=4; note.Layout.Column=[1 2];
-map=interp1([0 .5 1],[.15 .3 .8;1 1 1;.8 .15 .15],linspace(0,1,256));
 tm=timer('ExecutionMode','fixedSpacing','Period',.08,'BusyMode','drop','TimerFcn',@tick);
 app=struct('Figure',F,'Controls',ui,'SideAxes',axSide,'TopAxes',axTop, ...
-    'Update',@compute,'Render',@render,'GetSimulation',@getSimulation,'Close',@closeApp,'Export',@saveResults);
+    'Update',@compute,'Render',@render,'GetSimulation',@getSimulation,'GetComparisons',@getComparisons,'ComparisonAxes',axesCompare,'Close',@closeApp,'Export',@saveResults);
 ui.method.Value=c0.sourceMode; ui.containerTop.Value=c0.containerTop;
 methodChanged(); compute();
 
+    function value=getComparisons
+        value={S,T};
+    end
     function value=getSimulation
         value=S;
     end
@@ -87,9 +111,11 @@ methodChanged(); compute();
         e=uidropdown(g,'Items',items,'ValueChangedFcn',@changed);
         e.Layout.Row=row; e.Layout.Column=2;
     end
-    function c=readControls
+    function c=readControls(index)
+        if nargin<1, index=1; end
         c=axisym_defaults; c.f0=ui.f0.Value; c.Gp=1000*ui.Gp.Value;
         c.Gpp=1000*ui.Gpp.Value; c.rho=ui.rho.Value;
+        if index==2, c.Gp=1000*ui.GpB.Value; c.Gpp=1000*ui.GppB.Value; end
         c.radius=ui.diameter.Value/2000; c.height=ui.height.Value/1000;
         c.sourceRadius=ui.source.Value/2000; c.pressure=ui.pressure.Value;
         c.model=ui.model.Value; c.excitation=ui.excitation.Value;
@@ -101,10 +127,10 @@ methodChanged(); compute();
         if busy, return; end
         if strcmp(ui.method.Value,'Vibrating rigid container')
             ui.view.Items={'Container: relative','Container: laboratory'};
-            ui.view.Value='Container: relative'; ui.sideColor.Value='Axial u_z'; ui.topColor.Value='Axial u_z';
+            ui.view.Value='Container: relative'; ui.topColor.Value='Axial u_z'; ui.elevation.Value=25;
         else
             ui.view.Items={'Slow: surface + shear','Shear (SV)'};
-            ui.view.Value='Slow: surface + shear'; ui.sideColor.Value='Horizontal u_x';
+            ui.view.Value='Shear (SV)'; ui.elevation.Value=25;
         end
         modeControls(); changed();
     end
@@ -118,11 +144,11 @@ methodChanged(); compute();
         ui.interference.Visible='on';
         rows=g.RowHeight;
         if container
-            rows([9 10 27])={0,0,90}; rows([11 12])={24,24};
+            rows([9 10 27])={0,0,0}; rows([11 12])={24,24};
             ui.containerAmplitude.Enable='on'; ui.containerTop.Enable='on';
             ui.source.Enable='off'; ui.pressure.Enable='off';
         else
-            rows([9 10 27])={24,24,90}; rows([11 12])={0,0};
+            rows([9 10 27])={24,24,0}; rows([11 12])={0,0};
             ui.source.Enable='on'; ui.pressure.Enable='on';
             ui.containerAmplitude.Enable='off'; ui.containerTop.Enable='off';
         end
@@ -134,36 +160,29 @@ methodChanged(); compute();
         updateMetrics(readControls());
         ui.interference.Value={'Assessment pending: click Update fields after changing parameters.'};
         ui.interference.BackgroundColor=[.95 .95 .95];
+        ui.interferenceB.Value=ui.interference.Value; ui.interferenceB.BackgroundColor=[.95 .95 .95];
         ui.status.Text='Parameters changed. Click Update fields; displayed maps still show the previous calculation.';
         ui.play.Enable='off'; ui.save.Enable='off';
     end
     function updateMetrics(c)
-        p=axisym_properties(c);
-        ui.metrics.Value={sprintf('At %.1f Hz:',c.f0), ...
-            sprintf('Shear speed       %.3f m/s',p.speed), ...
-            sprintf('Material shear lambda %.1f mm',1000*p.wavelength), ...
-            sprintf('Attenuation       %.3f Np/m',p.alpha), ...
-            sprintf('                  %.3f dB/cm',p.alpha*20/log(10)/100), ...
-            sprintf('1/e amplitude     %.1f mm',1000*p.decayLength), ...
-            sprintf('Loss tangent      %.3f',p.lossTangent), ...
-            sprintf('Damping ratio(eq) %.3f (%.1f%%)',p.dampingRatio,100*p.dampingRatio), ...
-            sprintf('Loss angle        %.2f deg',p.lossAngle), ...
-            sprintf('Equivalent eta    %.3f Pa s',p.viscosity)};
+        for index=1:2
+        p=axisym_properties(readControls(index));
+        materialPanels{index}.metrics.Value={ ...
+            sprintf('At %.1f Hz: shear speed %.3f m/s | wavelength %.1f mm',c.f0,p.speed,1000*p.wavelength), ...
+            sprintf('Attenuation %.3f Np/m | 1/e distance %.1f mm',p.alpha,1000*p.decayLength), ...
+            sprintf('Loss tangent %.3f | loss angle %.2f deg',p.lossTangent,p.lossAngle), ...
+            sprintf('Equivalent damping ratio %.3f (%.1f%%) | viscosity %.3f Pa s',p.dampingRatio,100*p.dampingRatio,p.viscosity)};
+        end
         if strcmp(c.sourceMode,'Vibrating rigid container')
             ui.boundary.Value={'SIDE + BOTTOM: bonded, vibrating together', ...
                 ['TOP: ' c.containerTop], ...
-                sprintf('Peak container displacement: %.3g um',c.containerAmplitude*1e6), ...
-                sprintf('Radial-path attenuation exp(-2 alpha R): %.2f%%',100*exp(-2*p.alpha*c.radius)), ...
-                'Not an echo fraction: focusing/end effects remain.', ...
-                'Standing patterns can occur; ring spacing is not material wavelength.'};
-            return;
+                'Relative view subtracts rigid translation; it does not isolate shear waves.', ...
+                'Full geometry is simulated at every cut depth. Ring spacing may reflect interference.'};
+        else
+            ui.boundary.Value={'SIDE/BOTTOM: ideal matched exterior; no wall echoes.', ...
+                'The cylinder is an observation region in a half-space, not a reflecting container.', ...
+                'Changing cut depth only changes the display.'};
         end
-        if p.roundTrip<=.01, verdict='Material shear return estimate <1%.';
-        else, verdict='Material alone may NOT suppress wall echoes.'; end
-        ui.boundary.Value={'SIDE/BOTTOM: ideal matched exterior',verdict, ...
-            sprintf('Shear round-trip factor: %.2f%%',100*p.roundTrip), ...
-            sprintf('1%% target clearance: %.0f mm (current %.0f)',1000*p.requiredClearance,1000*p.clearance), ...
-            'Plane-wave estimate, not a reflected-field solution; excludes P/Rayleigh returns.'};
     end
     function compute(varargin)
         if busy || ~isvalid(F), return; end
@@ -178,30 +197,13 @@ methodChanged(); compute();
             if ~container, assert(c.sourceRadius<c.radius,'Make the phantom wider than the driver.'); end
             ui.status.Text=['Computing: ' c.sourceMode '...']; drawnow;
             c.progress=@progress; newS=axisym_simulate(c);
-            S=newS; dirtyFlag=false; frameTime=0; ui.time.Value=0;
+            cB=readControls(2); cB.progress=@progress;
+            if cB.Gp==c.Gp && cB.Gpp==c.Gpp, newT=newS; else, newT=axisym_simulate(cB); end
+            newS.interference=axisym_interference(newS); newT.interference=axisym_interference(newT);
+            S=newS; T=newT; dirtyFlag=false; frameTime=0; ui.time.Value=0;
             ui.depth.Value=min(ui.depth.Value,c.height*1000); ui.depth.Limits=[0 c.height*1000];
             updateMetrics(c);
-            S.interference=axisym_interference(S);
-            if container
-                suggestion='Try increasing loss modulus G'''' or changing phantom diameter/height, then Update fields.';
-                scope='Higher loss changes wavelength; geometry changes may shift resonances. Improvement is not guaranteed.';
-            else
-                suggestion='Try increasing loss modulus G'''' or changing pressure-disk diameter, then Update fields.';
-                scope='Top-disk model has no wall echoes. Phantom dimensions change the viewing region, not reflecting boundaries.';
-            end
-                if S.interference.warning
-                    ui.interference.Value={'WARNING: substantial standing-like pattern detected (heuristic).', ...
-                        suggestion,scope};
-                    ui.interference.BackgroundColor=[1 .90 .74];
-                elseif S.interference.assessed
-                    ui.interference.Value={'No strong standing-wave signature found by this heuristic; interference may still be present.', ...
-                        suggestion,scope};
-                    ui.interference.BackgroundColor=[.95 .95 .95];
-                else
-                    ui.interference.Value={'Standing-wave assessment inconclusive: insufficient spatial wave cycles or motion.', ...
-                        'This does not rule out interference.',scope};
-                    ui.interference.BackgroundColor=[.95 .95 .95];
-                end
+            updateWarning(S,ui.interference); updateWarning(T,ui.interferenceB);
             if container
                 plot(axDrive,S.driveTime*1000,c.containerAmplitude*1e6*S.drive,'LineWidth',1.2);
                 ylabel(axDrive,'Displacement (um)'); title(axDrive,'Prescribed table / container motion');
@@ -211,14 +213,16 @@ methodChanged(); compute();
             end
             xlabel(axDrive,'Time (ms)'); grid(axDrive,'on');
             d=linspace(0,max(c.height,c.radius),200);
-            plot(axAtt,d*1000,exp(-S.properties.alpha*d),'LineWidth',1.5);
-            xlabel(axAtt,'Propagation distance (mm)'); ylabel(axAtt,'Amplitude / initial amplitude');
+            plot(axAtt,d*1000,exp(-S.properties.alpha*d),d*1000,exp(-T.properties.alpha*d),'LineWidth',1.5);
+            legend(axAtt,{'Phantom A','Phantom B'},'Location','northeast');
+            xlabel(axAtt,'Propagation distance (mm)'); ylabel(axAtt,'Relative amplitude');
             title(axAtt,'Intrinsic plane shear decay at central frequency'); grid(axAtt,'on');
             render();
             ui.status.Text=sprintf('Ready | %d frequencies | %s. Depth and phase update immediately.',numel(S.frequency),c.excitation);
         catch ME
             dirtyFlag=true; ui.status.Text=['Calculation failed: ' ME.message];
             ui.interference.Value={'Assessment unavailable: field calculation failed.'};
+            ui.interferenceB.Value=ui.interference.Value;
             if strcmp(visibility,'on'), uialert(F,ME.message,'Cannot calculate'); else, rethrow(ME); end
         end
     end
@@ -232,9 +236,9 @@ methodChanged(); compute();
     end
     function a=controlsSafe(type)
         if strcmp(type,'numeric')
-            a=[ui.f0 ui.Gp ui.Gpp ui.rho ui.diameter ui.height ui.source ui.pressure ui.containerAmplitude ui.cycles ui.depth ui.colorLimit ui.arrowGain];
+            a=[ui.f0 ui.Gp ui.Gpp ui.GpB ui.GppB ui.rho ui.diameter ui.height ui.source ui.pressure ui.containerAmplitude ui.cycles ui.depth ui.colorLimit ui.azimuth ui.elevation ui.arrowGain];
         else
-            a=[ui.method ui.containerTop ui.model ui.excitation ui.view ui.topColor ui.sideColor];
+            a=[ui.method ui.containerTop ui.model ui.excitation ui.view ui.topColor ui.palette];
         end
     end
     function progress(j,n)
@@ -279,8 +283,6 @@ methodChanged(); compute();
     function render(varargin)
         if isempty(S) || ~isvalid(F) || dirtyFlag, return; end
         q=recording(frameTime); frameTime=q.time;
-        v=axisym_snapshot(S,frameTime,ui.depth.Value/1000,ui.view.Value);
-        [ar,az]=axisym_components(S,ui.view.Value);
         if q.aliasRisk, verdict='CAMERA ALIASING RISK'; else, verdict='Below camera Nyquist limit'; end
         container=strcmp(S.config.sourceMode,'Vibrating rigid container');
         if container
@@ -296,70 +298,44 @@ methodChanged(); compute();
             '%s'],sourceNote, ...
             verdict,q.fps,q.nyquist,q.maxFrequency,q.samplesPerCentralCycle,boundaryNote);
         if q.aliasRisk, note.FontColor=[.7 .2 .05]; else, note.FontColor=[.15 .2 .25]; end
-        weights=reshape(abs(S.coefficient),1,1,[]);
-        maxVector=max(sum((abs(ar)+abs(az)).*weights,3),[],'all');
-        lim=ui.colorLimit.Value; topLim=lim;
-        radialBound=sum(abs(ar).*weights,3); axialBound=sum(abs(az).*weights,3);
-        if strcmp(ui.sideColor.Value,'Axial u_z'), sideData=v.sideAxial; sideBound=axialBound;
-        else, sideData=v.sideHorizontal; sideBound=radialBound; end
-        if lim==0
-            lim=max(max(sideBound,[],'all')*1e6,.001);
-            if strcmp(ui.topColor.Value,'Axial u_z'), bound=axialBound; else, bound=radialBound; end
-            topLim=max(max(interp1(S.z,bound,v.depth))*1e6,.001);
-        end
-        arrow=ui.arrowGain.Value*min(S.config.radius,S.config.height)*1000/12/max(maxVector,eps);
-        ix=1:max(1,round(numel(v.sideX)/27)):numel(v.sideX);
-        iz=2:max(1,round(numel(S.z)/15)):numel(S.z);
-        [X,Z]=meshgrid(v.sideX(ix)*1000,S.z(iz)*1000);
-        if ~isfield(phand,'sideImage')
-            phand.sideImage=imagesc(axSide,v.sideX*1000,S.z*1000,sideData*1e6);
-            hold(axSide,'on');
-            phand.sideQ=quiver(axSide,X,Z,v.sideHorizontal(iz,ix)*arrow,v.sideAxial(iz,ix)*arrow,0,'k');
-            phand.source=plot(axSide,[-1 1]*S.config.sourceRadius*1000,[0 0],'k','LineWidth',5);
-            phand.slice=yline(axSide,v.depth*1000,'--','Top slice','Color',[.1 .55 .2]);
-            hold(axSide,'off'); colormap(axSide,map); colorbar(axSide);
+        if strcmp(ui.palette.Value,'Black (awave)')
+            map=awave(256);
+            background=[0 0 0]; foreground=[1 1 1];
         else
-            set(phand.sideImage,'XData',v.sideX*1000,'YData',S.z*1000,'CData',sideData*1e6);
-            set(phand.sideQ,'XData',X,'YData',Z,'UData',v.sideHorizontal(iz,ix)*arrow,'VData',v.sideAxial(iz,ix)*arrow);
-            phand.source.XData=[-1 1]*S.config.sourceRadius*1000; phand.slice.Value=v.depth*1000;
+            map=interp1([0 .5 1],[.15 .3 .8;1 1 1;.8 .15 .15],linspace(0,1,257));
+            background=[1 1 1]; foreground=[0 0 0];
         end
         if container
-            phand.source.XData=S.config.radius*1000*[-1 -1 1 1];
-            phand.source.YData=S.config.height*1000*[0 1 1 0];
+            cropLabel='Cut to bottom'; outlineLabel='Solid: cut / below     Dotted: geometry above cut';
         else
-            phand.source.XData=[-1 1]*S.config.sourceRadius*1000; phand.source.YData=[0 0];
+            cropLabel='Top to cut'; outlineLabel='Solid: top / cut     Dotted: geometry below cut';
         end
-        axis(axSide,'equal'); xlim(axSide,[-1 1]*S.config.radius*1000); ylim(axSide,[0 S.config.height*1000]); axSide.YDir='reverse';
-        xlabel(axSide,'Diameter coordinate x (mm)'); ylabel(axSide,'Depth z (mm)');
-        title(axSide,{[ui.view.Value ' | side view'],sprintf('%s (um), t = %.1f ms',ui.sideColor.Value,frameTime*1000)});
-        clim(axSide,[-lim lim]);
-        xy=linspace(-S.config.radius,S.config.radius,2*numel(S.r)-1); [XX,YY]=meshgrid(xy);
-        RR=hypot(XX,YY); mask=RR<=S.config.radius;
-        radial=interp1(S.r,v.topRadial,RR,'linear',NaN);
-        axial=interp1(S.r,v.topAxial,RR,'linear',NaN);
-        if strcmp(ui.topColor.Value,'Axial u_z'), C=axial; else, C=radial; end
-        C(~mask)=NaN;
-        ia=1:max(1,round(numel(xy)/16)):numel(xy);
-        ux=radial.*XX./max(RR,eps); uy=radial.*YY./max(RR,eps);
-        th=linspace(0,2*pi,181);
-        if ~isfield(phand,'topImage')
-            phand.topImage=imagesc(axTop,xy*1000,xy*1000,C*1e6); phand.topImage.AlphaData=double(mask);
-            hold(axTop,'on');
-            phand.topQ=quiver(axTop,XX(ia,ia)*1000,YY(ia,ia)*1000,ux(ia,ia)*arrow,uy(ia,ia)*arrow,0,'k');
-            phand.wall=plot(axTop,S.config.radius*1000*cos(th),S.config.radius*1000*sin(th),'k');
-            phand.disk=plot(axTop,S.config.sourceRadius*1000*cos(th),S.config.sourceRadius*1000*sin(th),'k--');
-            hold(axTop,'off'); colormap(axTop,map); colorbar(axTop);
-        else
-            set(phand.topImage,'XData',xy*1000,'YData',xy*1000,'CData',C*1e6,'AlphaData',double(mask));
-            set(phand.topQ,'XData',XX(ia,ia)*1000,'YData',YY(ia,ia)*1000,'UData',ux(ia,ia)*arrow,'VData',uy(ia,ia)*arrow);
-            set(phand.wall,'XData',S.config.radius*1000*cos(th),'YData',S.config.radius*1000*sin(th));
-            set(phand.disk,'XData',S.config.sourceRadius*1000*cos(th),'YData',S.config.sourceRadius*1000*sin(th));
+        simulations={S,T}; lim=ui.colorLimit.Value; autoColor=lim==0;
+        if autoColor, lim=.001; end
+        vectorBound=0;
+        for index=1:2
+            sim=simulations{index}; [ar,az]=axisym_components(sim,ui.view.Value);
+            weights=reshape(abs(sim.coefficient),1,1,[]);
+            magnitudeBound=sum(hypot(abs(ar),abs(az)).*weights,3);
+            vectorBound=max(vectorBound,max(magnitudeBound,[],'all'));
+            if autoColor
+                if strcmp(ui.topColor.Value,'Axial u_z'), field=az; else, field=ar; end
+                bound=sum(abs(field).*weights,3);
+                lim=max(lim,max(bound,[],'all')*1e6);
+            end
         end
-        phand.disk.Visible=~container;
-        axis(axTop,'equal'); xlim(axTop,[-1 1]*S.config.radius*1000); ylim(axTop,[-1 1]*S.config.radius*1000); axTop.YDir='normal';
-        xlabel(axTop,'x (mm)'); ylabel(axTop,'y (mm)');
-        title(axTop,{sprintf('Top view | depth %.1f mm',v.depth*1000),[ui.topColor.Value ' (um); arrows in x-y']});
-        clim(axTop,[-topLim topLim]);
+        arrowScale=ui.arrowGain.Value*min(S.config.radius,S.config.height)*1000/8/max(vectorBound,eps);
+        for index=1:2
+            sim=simulations{index};
+            materialPanels{index}.plotPanel.BackgroundColor=background;
+            materialPanels{index}.plotGrid.BackgroundColor=background;
+            v=axisym_snapshot(sim,frameTime,ui.depth.Value/1000,ui.view.Value);
+            mre_cutaway(axesCompare(index),sim,v,ui.topColor.Value,lim, ...
+                ui.azimuth.Value,ui.elevation.Value,map,arrowScale);
+            materialPanels{index}.legend.Text=[outlineLabel ' | Vectors magnified'];
+            title(axesCompare(index),{sprintf('%s %.1f mm | t = %.1f ms',cropLabel,v.depth*1000,frameTime*1000), ...
+                [ui.topColor.Value ' (um) | ' ui.view.Value]},'FontSize',11,'Color',foreground);
+        end
         drawnow limitrate;
     end
     function saveResults(varargin)
@@ -376,10 +352,10 @@ methodChanged(); compute();
         try
         folder=fullfile(base,['axisymmetric_' char(datetime('now','Format','yyyyMMdd_HHmmss_SSS'))]);
         [ok,msg]=mkdir(folder); assert(ok,'Cannot create results folder: %s',msg);
-        simulation=S; view=struct('time',frameTime,'depth_mm',ui.depth.Value, ...
-            'component',ui.view.Value,'topColor',ui.topColor.Value,'sideColor',ui.sideColor.Value,'colorLimit_um',ui.colorLimit.Value,'arrowGain',ui.arrowGain.Value, ...
+        simulation=S; simulations={S,T}; view=struct('time',frameTime,'depth_mm',ui.depth.Value, ...
+            'vectorGain',ui.arrowGain.Value,'vectorProjection','Horizontal: in-plane; vertical: radial/axial','palette',ui.palette.Value,'component',ui.view.Value,'topColor',ui.topColor.Value,'colorLimit_um',ui.colorLimit.Value,'azimuth',ui.azimuth.Value,'elevation',ui.elevation.Value, ...
             'recording',recording(frameTime),'samplingMode',ui.sampling.Value); %#ok<NASGU>
-        save(fullfile(folder,'simulation.mat'),'simulation','view','-v7.3');
+        save(fullfile(folder,'simulation.mat'),'simulation','simulations','view','-v7.3');
         exportapp(F,fullfile(folder,'control_panel.png'));
         ui.status.Text=['Saved data and panel: ' folder];
         catch ME
@@ -387,9 +363,27 @@ methodChanged(); compute();
             if strcmp(visibility,'on'), uialert(F,ME.message,'Cannot save results'); else, rethrow(ME); end
         end
     end
+    function updateWarning(sim,box)
+        assessment=sim.interference;
+        if assessment.warning
+            headline='WARNING: substantial standing-like pattern detected (heuristic).';
+            box.BackgroundColor=[1 .90 .74];
+        elseif assessment.assessed
+            headline='No strong standing signature detected; interference may still occur.';
+            box.BackgroundColor=[.95 .95 .95];
+        else
+            headline='Standing-wave assessment inconclusive; interference is not excluded.';
+            box.BackgroundColor=[.95 .95 .95];
+        end
+        if axisym_is_container(sim.config)
+            advice='If needed, increase loss modulus or adjust diameter/height, then Update fields. Higher loss changes wavelength; improvement is not guaranteed.';
+        else
+            advice='If needed, increase loss modulus or adjust disk diameter. This half-space model has no wall echoes; phantom geometry only changes the viewing region.';
+        end
+        box.Value={headline,advice};
+    end
     function closeApp(varargin)
         if isvalid(tm), stop(tm); delete(tm); end
         if isvalid(F), delete(F); end
     end
 end
-

@@ -2,7 +2,7 @@
 
 Mechanical wave field simulation for imaging parameter selection.
 
-An interactive MATLAB application for exploring mechanical waves in a homogeneous viscoelastic phantom. Version 0.2.4 starts with **Vibrating rigid container** and **Bonded lid** selected. An automatic standing-pattern warning replaces the damping buttons in both methods and suggests manual changes to loss modulus or geometry. The original **Top pressure disk** option is preserved. Both support Kelvin–Voigt and springpot materials, harmonic and short multitone excitation, and side/depth-slice views.
+An interactive MATLAB application for comparing two homogeneous viscoelastic phantoms under one experimental setup. Version 0.3.6 provides independent storage/loss modulus controls above two synchronized cutaway-cylinder views, with a shared material model, density, geometry and excitation. Defaults remain **Vibrating rigid container** and **Bonded lid**; **Top pressure disk**, Kelvin-Voigt/springpot models and harmonic/multitone excitation are preserved. Each phantom has its own standing-pattern assessment.
 
 **Scope:** this is a mechanical forward simulator for MRE-related exploration. Material properties are inputs; MR acquisition and inversion are not simulated. The top-pressure option uses an observation region in a half-space with no side/bottom reflections. The vibrating-container option instead solves a **finite cylinder**, with gelatin bonded to a vertically translating rigid sidewall and bottom and a bonded lid by default.
 
@@ -20,8 +20,20 @@ The solver and interface use base MATLAB. Development and standalone packaging h
 
 1. Choose **Vibration method**, then frequency, storage/loss moduli, density, and geometry. Set pressure for the top disk or peak container displacement for the vibrating container.
 2. Click **Update fields** after changing physical parameters.
-3. Adjust depth, phase/time, field component, color scale, or arrows without recomputing the frequency-domain fields.
+3. Adjust cut depth, phase/time, field component, color scale, or viewing angles without recomputing the frequency-domain fields.
 4. Use **Play** for slowed playback and **Save** to export the panel and numerical data.
+
+### Comparing materials and interpreting the cutaway
+
+Set G' and G'' independently above Phantom A and Phantom B. Phantom A starts at G' = 2 kPa and G'' = 0.2 kPa; Phantom B starts at G' = 5 kPa and G'' = 1 kPa. The left panel applies the same experimental settings and material model to both. Click **Update fields** after changing either material or a physical parameter.
+
+**Cut depth from top** selects an interpolated horizontal section in millimeters below the original top. For Vibrating rigid container, solid outlines retain the section through the bottom and dotted outlines show geometry above the cut. For Top pressure disk, solid outlines retain the top through the selected section and dotted outlines show geometry below the cut. The disk view defaults to Shear (SV) at +25 degrees elevation, viewing the upper surface. Negative elevation can be selected to look upward at the cut face. Exposed vertical faces use the actual depth-dependent solution. The front quarter is removed only for visualization: the full physical domain and boundary conditions are unchanged. This is a surface rendering of the axisymmetric solution, not a new 3-D solver.
+
+Both panels share the same time, view angles, displacement component and color limits. **Zero-motion color** switches both between **Black (awave)** and **White (blue-white-red)** without recomputing the fields or rescaling their amplitudes. Black remains the startup choice. The entire 3-D plot background, solid/dotted outlines, axes, labels, titles and colorbar text switch together: white graphics on black for awave, black graphics on white for blue-white-red. Startup cut depth is half the default 200 mm phantom height (100 mm); the top-pressure disk starts at 100 mm diameter. Subsequent geometry edits preserve the selected depth, clamped to the phantom height. The bundled `awave.m` preserves the user's saved table and its original McCracken/Glaser attribution; zero displacement maps to black in awave and white in the alternative map. Automatic limits use a common full-domain spectral amplitude bound across both materials, keeping the scale fixed during playback and depth changes. A radial color means signed radial displacement, not Cartesian horizontal displacement. A bonded boundary can appear black or white according to the chosen palette in the relative frame because its relative displacement is zero.
+
+Material readouts and standing-pattern warnings appear separately beneath each phantom. The equivalent harmonic damping ratio, G''/(2G'), updates immediately when either modulus changes and is shown as a ratio and percentage. Save exports both solutions in the `simulations` cell array; `simulation` remains Phantom A for compatibility. The `view` structure records depth, viewing angles, palette, component and sampling settings. The Python comparison interface and its platform-specific builds are maintained in `python_app/`. Both implementations model homogeneous phantoms; the proposed inclusion extension was cancelled.
+
+**Displacement vectors:** arrows on the horizontal cut show in-plane radial motion; arrows on the exposed vertical faces show radial and axial motion. They follow the selected field/frame and animation phase, independently of the scalar color component. White arrows accompany awave and black arrows accompany blue-white-red. **Vector gain** controls a common magnification for both phantoms (0 hides arrows). Its full-domain spectral bound stays fixed across depth and time; no per-arrow normalization is used. Arrows are magnified for visibility, not drawn at physical scale. Exported `view` settings record vector gain and projection.
 
 ### Run without MATLAB
 
@@ -228,9 +240,9 @@ on unconstrained degrees of freedom, with $\mathbf W=0$ at the bonded faces. The
 
 Subtracting translation is not a shear-wave filter. A nearly incompressible gel with a driven bottom can move largely as a rigid body; small relative fields, finite-height effects, damping, and resonances affect ring contrast. Auto scaling makes small fields visible but does not amplify the saved physical values. Check the colorbar units before interpreting amplitude. A depth-independent infinite-cylinder formula such as $A J_0(k_sr)/J_0(k_sR)$ is useful as an idealized shear benchmark, but does not enforce this finite model's driven bottom and free top.
 
-Both side- and top-view colors default to axial displacement for this mode. The heavy U-shaped line in the side view denotes the moving bonded wall and bottom. Geometry is drawn at rest; displacements are shown by colors/arrows, not by moving the plotted container boundary. The drive graph reports container displacement. Disk diameter, pressure, and the half-space 1% return estimator are inactive.
+Both comparison panels default to axial displacement. Geometry is drawn at rest; color shows displacement rather than deforming the plotted boundary. The retained portion has solid outlines; the omitted portion has dotted outlines. The drive graph reports container displacement. Disk diameter and pressure are inactive.
 
-Harmonic motion uses $A\cos(2\pi f_0t)$. Burst mode applies the normalized waveform described below to container displacement rather than pressure. The waveform is an idealized commanded motion, not a measured massage-gun signal. The finite mesh uses at least 12 points per shortest retained shear wavelength, with a 40,000-node limit; broadband calculations can be slower than the original solver. Near resonances or very low loss, check refinement before quantitative use.
+Harmonic motion uses $A\cos(2\pi f_0t)$. Burst mode applies the normalized waveform described below to container displacement rather than pressure. The waveform is an idealized commanded motion, not a measured massage-gun signal. The finite mesh uses at least 18 points per shortest retained shear wavelength, with a 60,000-node limit; broadband calculations can be slower than the original solver. Near resonances or very low loss, check refinement before quantitative use.
 
 ## Circular-source forward model (Top pressure disk)
 
@@ -391,26 +403,28 @@ At fixed $G'$, attenuation is not monotonic in $G''$: it peaks at $G''/G'=\sqrt{
 
 ## Views, sampling, and exports
 
-The side view is a diametric slice: radial displacement changes sign across the axis, while axial displacement is symmetric. Side-view color can show horizontal or axial displacement. Top-view vectors use $u_x=u_r\cos\theta$ and $u_y=u_r\sin\theta$; color shows axial or signed radial displacement at the selected depth. Depth is linearly interpolated. Container-mode exported fields `ur`/`uz` are laboratory-frame complex amplitudes; `relativez` subtracts the container motion, and `view.component` records which frame was displayed.
+The cutaway maps the axisymmetric solution onto a horizontal depth slice, exposed radial sections, and the remaining outer wall. Colors show axial or signed radial displacement consistently on every face; radial color does not reverse with Cartesian orientation. Depth is linearly interpolated. Container-mode exported fields `ur`/`uz` are laboratory-frame complex amplitudes; `relativez` subtracts container motion, and `view.component` records the displayed frame. Both materials are exported in `simulations`; the legacy `simulation` variable contains Phantom A.
 
 **Camera samples** uses physical sampling times $t_n=n/f_{\mathrm{camera}}$ and flags aliasing when any retained frequency is at or above $f_{\mathrm{camera}}/2$. At the default 240 fps, the Nyquist frequency is 120 Hz. The default 60 Hz burst retains bins through 150 Hz and therefore triggers the warning. These samples do not model exposure, rolling shutter, tracking noise, or seeing through an opaque phantom.
 
-**MRE phase steps** displays synchronized simulation times without camera quantization. It does not calculate motion-encoding gradients or MR phase. Playback is slowed independently of the physical sampling rate.
+**MRE phase steps** (the default) displays synchronized simulation times without camera quantization. It does not calculate motion-encoding gradients or MR phase. Playback is slowed independently of the physical sampling rate.
 
 **Save** produces `simulation.mat` and `control_panel.png` in a timestamped folder. Standalone users select a destination; MATLAB runs save under `output`. MAT data include configuration, frequency coefficients, complex fields, grids, material metrics, and view settings. Arrows are magnified; auto color scales can differ between views/cases. Use fixed color limits for amplitude comparisons. Saved sessions cannot currently be reopened through the GUI.
 
 ## Defaults and numerical checks
 
-Defaults from [axisym_defaults.m](axisym_defaults.m):
+Defaults from [axisym_defaults.m](axisym_defaults.m) and the comparison GUI:
 
 | Parameter | Default |
 | --- | --- |
 | Central frequency | 60 Hz |
-| Storage / loss modulus | 3 / 0.3 kPa |
+| Phantom A storage / loss modulus | 2 / 0.2 kPa |
+| Phantom B storage / loss modulus | 5 / 1 kPa |
 | Density | 1000 kg/m³ |
 | Bulk modulus | 2.25 GPa; set in code, not exposed in the GUI |
 | Observation diameter / height | 250 / 200 mm |
-| Driver diameter | 30 mm |
+| Driver diameter | 100 mm |
+| Initial cut depth | 100 mm (middle of the default phantom) |
 | Center peak pressure | 10 Pa |
 | Vibration method | Vibrating rigid container |
 | Container peak displacement / top | 10 um / bonded lid |
@@ -452,7 +466,7 @@ The earlier `run_mre_demo.m` and supporting `mre_*` solver/plot files implement 
 To build a Windows distribution with MATLAB Compiler:
 
 ```matlab
-releaseDir = build_mre_app('0.2.4','web');
+releaseDir = build_mre_app('0.3.6','web');
 ```
 
 Choose a new version for a changed release. Use `'installer'` instead of `'web'` to bundle Runtime for offline installation. See [release workflow](RELEASE_WORKFLOW.txt). Source edits require rebuilding; they do not update already distributed executables.
@@ -466,3 +480,5 @@ Both modes exclude heterogeneity, anisotropy, nonlinear/prestressed mechanics, p
 Manduca A, et al. **MR elastography: Principles, guidelines, and terminology.** *Magnetic Resonance in Medicine*. 2021;85(5):2377–2390. [doi:10.1002/mrm.28627](https://doi.org/10.1002/mrm.28627). [PubMed PMID 33296103](https://pubmed.ncbi.nlm.nih.gov/33296103/) · [Open full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC8495610/).
 
 Use this reference for MRE terminology and background. When reporting results from this app, also identify the software version, source geometry, material model, frequency, parameter values, and numerical settings.
+
+

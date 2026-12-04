@@ -1,6 +1,49 @@
+DEFAULT SAMPLING AND DISK VIEW (0.3.6)
+Time sampling starts in MRE phase steps. Selecting Top pressure disk resets
+the displacement field to Shear (SV) and view elevation to +25 degrees.
+
+DISPLACEMENT VECTORS (0.3.6)
+Arrows are restored on the horizontal cut and exposed vertical faces.
+Horizontal arrows show the in-plane radial displacement; vertical-face
+arrows show radial and axial displacement in the selected field/frame.
+They follow the animation phase. Black palette: white arrows; white palette:
+black arrows. Vector gain adjusts shared visual magnification (0 hides them).
+Both phantoms use one full-domain spectral vector bound, fixed across depth
+and time for the selected field/frame. Arrows are magnified, not drawn at
+physical geometric scale. Color limits are unaffected by vector gain.
+
+DEFAULTS AND PLOT CONTRAST (0.3.6)
+Phantom A: storage 2 kPa, loss 0.2 kPa.
+Phantom B: storage 5 kPa, loss 1 kPa.
+Startup cut depth: 100 mm (middle of the default 200 mm phantom).
+Top pressure disk default diameter: 100 mm.
+Black (awave) uses a black 3-D plot background with white geometry outlines,
+axes and text. White (blue-white-red) uses a white background with black
+outlines, axes and text. Titles and colorbar text change with the palette.
+
+DISPLAY OPTIONS (0.3.6)
+Vibrating rigid container shows the cut through the bottom; dotted outlines
+show geometry above the cut. Top pressure disk shows the top through the cut;
+dotted outlines show geometry below it. Its initial +25 degree viewing elevation
+shows the top face; negative elevation looks upward at the selected cut face.
+Zero-motion color selects Black (awave) or White (blue-white-red) for both
+phantoms. Color limits remain shared and fixed across depth, time and palette
+changes; changing the displayed field component can change its automatic bound.
+The physical solution is unchanged by cutting or changing palette.
+
+TWO-MATERIAL COMPARISON (0.3.6)
+Set independent G' and G'' above Phantom A and B. Left-hand settings,
+including material model and density, apply to both. Startup A: G'=2 kPa, G''=0.2 kPa; B: G'=5 kPa, G''=1 kPa.
+Cut depth is measured below the original top. Solid outlines show the retained portion; dotted outlines show the omitted
+portion according to the selected vibration method. Changing the
+cut does not change the full simulated geometry or boundary conditions.
+Color limits, camera angles and playback are shared for fair comparison.
+Save includes both solutions in simulations{1} and simulations{2}; the
+legacy simulation variable contains Phantom A. Python is unchanged.
+
 START THE INTERACTIVE CYLINDRICAL PHANTOM APP
 
-VERSION 0.2.4: VIBRATING RIGID CONTAINER OPTION
+VERSION 0.3.6: VIBRATING RIGID CONTAINER OPTION
 Select Vibrating rigid container under Vibration method for table-driven QC
 phantom excitation. Gel is bonded to the translating sidewall and bottom,
 with Bonded lid selected by default: the top also follows the prescribed
@@ -12,11 +55,11 @@ calculated. Treat the container as translating uniformly along its axis.
 The new mode solves the full radial/axial vector response in a finite
 cylinder using base-MATLAB axisymmetric Q1 B-bar finite elements. Relative
 view subtracts container translation; laboratory view includes it. Neither
-view separates P from S waves. Side and top colors default to axial motion
+view separates P from S waves. Cutaway colors default to axial motion
 to show concentric fields. Physical amplitudes and end effects depend on
 geometry, compressibility and damping; auto scaling does not imply large
 shear displacement. Sidewall/bottom reflections and interference ARE included
-in this mode. The bottom panel assesses the computed relative field for a
+in this mode. Each material panel assesses the computed relative field for a
 standing-like signature after Update fields. An amber warning suggests higher
 loss modulus or changes to diameter/height; parameters never change automatically.
 This heuristic is not a reflected-energy measurement and cannot exclude all
@@ -30,15 +73,15 @@ THE REMAINDER OF THIS DOCUMENT DESCRIBES THE ORIGINAL TOP PRESSURE DISK MODE
 unless explicitly stated otherwise. It remains available with its original
 physical assumptions and settings.
 
-From your main MATLAB folder, run launch_mre_phantom.m (press Run), or type:
-  launch_mre_phantom
+From this project folder in MATLAB, type:
+  app = mre_phantom_app;
 
 No extra toolbox is needed. The previous run_mre_demo remains available.
 Default phantom height is 200 mm. The damping-ratio readout shows both
 the dimensionless equivalent harmonic ratio and its percentage.
 
 SLOW WAVES AND RECORDING RATE (UPDATED)
-The default display is now Slow: surface + shear. The normal circular load
+The default top-pressure display is Shear (SV). Slow: surface + shear remains selectable. The normal circular load
 now has a smooth zero-rim profile. The solver still calculates the full elastic response, but
 the display removes radiating P-wave contributions (horizontal wavenumber
 k <= real(kP)) and retains all SV plus evanescent P contributions. The latter
@@ -82,29 +125,20 @@ Choose central frequency, storage/shear modulus G' (kPa), loss modulus G''
 center peak normal pressure. The source is coaxial and on the top surface.
 G' and G'' are defined at the chosen central frequency, not fixed at 60 Hz.
 After changing these inputs, click Update fields. Computation is cached;
-depth, phase/time, component, colors and arrow gain can then change immediately.
+depth, phase/time, component, color limits and viewing angles can then change immediately.
 Play animates the selected camera record or MRE phase cycle at a slowed rate.
 Save exports the current panel PNG and simulation MAT into a timestamped
 subfolder under mre_viscoelastic/output. Time, depth and display settings
 are included in the MAT file. Close stops and deletes the animation timer.
 
-TOP VIEW
-Pick the depth in mm. The circular disk shows either axial displacement u_z
-(out of the top-view plane) or signed radial displacement u_r. The arrows
-show the actual in-plane components u_x=u_r*cos(theta), u_y=u_r*sin(theta).
-Dashed circle: projected driver footprint. Outer circle: phantom extent.
-
-SIDE VIEW
-A central diametric section represents every azimuth because the phantom,
-load and material are axisymmetric. Colors show signed horizontal u_x;
-arrows show horizontal and axial displacement. The green line marks the
-top-view depth. u_r=0 on the symmetry axis. The opposite sides have opposite
-horizontal displacement, even though the radial solution is symmetric.
-All displacements are in micrometers, computed from the specified pressure.
-Auto color scales are separate for the two views and fixed over time for
-each solved case. Top-view auto scale adapts to the selected depth. To compare cases/depths,
-set the same manual color limit. Arrows are magnified for visibility and
-auto-scaled per case, so use physical color values for cross-case comparison.
+CUTAWAY COMPARISON VIEWS
+Pick the depth below the original top in mm. The horizontal face shows the
+interpolated field at that depth; exposed vertical faces show the actual
+field below it. All faces use the selected axial or signed radial component.
+Solid lines mark retained geometry and dotted lines show the omitted portion. The full physical phantom is always simulated.
+Both panels share the same automatic full-domain color bound and playback
+clock. Automatic scaling is fixed across depth and time for each solved
+pair. A manual color limit applies to both. Viewing angles are also shared.
 
 MATERIAL METRICS
 For exp(-i*omega*t), the implementation uses G=G'-i*G''; the physical loss

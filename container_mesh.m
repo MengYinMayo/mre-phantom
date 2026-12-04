@@ -3,7 +3,7 @@ function mesh=container_mesh(c)
 % Deviatoric strain and consistent mass use 2x2 Gauss integration.
 % Element-averaged volumetric strain (B-bar) avoids near-incompressible locking.
 assert(c.nr>=3 && c.nz>=3 && c.radius>0 && c.height>0);
-assert(c.nr*c.nz<=40000,'Container mesh exceeds 40000 nodes; reduce geometry/frequency or increase modulus.');
+assert(c.nr*c.nz<=60000,'Container mesh exceeds 60000 nodes; reduce geometry/frequency or increase modulus.');
 r=linspace(0,c.radius,c.nr); z=linspace(0,c.height,c.nz)';
 n=c.nr*c.nz; ne=(c.nr-1)*(c.nz-1);
 ii=zeros(64,ne); jj=ii; dd=ii; vv=ii; mm=ii;

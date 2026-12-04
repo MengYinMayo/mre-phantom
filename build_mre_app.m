@@ -1,8 +1,8 @@
 function releaseDir=build_mre_app(appVersion,runtimeDelivery)
 % Build a versioned Windows executable and installer after validation.
-% build_mre_app('0.2.4','web') downloads free Runtime during installation.
-% build_mre_app('0.2.4','installer') bundles Runtime for offline installation.
-if nargin<1, appVersion='0.2.4'; end
+% build_mre_app('0.3.6','web') downloads free Runtime during installation.
+% build_mre_app('0.3.6','installer') bundles Runtime for offline installation.
+if nargin<1, appVersion='0.3.6'; end
 if nargin<2, runtimeDelivery='web'; end
 assert(ispc,'Build Windows releases on Windows.');
 assert(~isempty(regexp(appVersion,'^\d+\.\d+\.\d+$','once')), ...

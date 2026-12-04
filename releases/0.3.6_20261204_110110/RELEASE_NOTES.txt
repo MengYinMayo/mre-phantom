@@ -1,0 +1,11 @@
+MRE Phantom 0.3.6 - explicit damping ratio
+
+Equivalent harmonic damping ratio G-double-prime/(2*G-prime) is displayed
+as a ratio and percentage, updated immediately after either modulus changes.
+Defaults: A 0.050 (5.0%); B 0.100 (10.0%). Homogeneous models only; the
+proposed inclusion extension was cancelled by the user.
+
+Source numerical/GUI regression checks and actual compiled smoke tests
+passed, including immediate damping updates. Built with R2026a Update 4.
+Free matching MATLAB Runtime required. Runtime-only clean-machine testing
+remains outstanding. Unsigned. No GitHub upload performed by this build.

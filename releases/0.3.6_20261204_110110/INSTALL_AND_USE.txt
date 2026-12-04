@@ -1,0 +1,139 @@
+DEFAULT SAMPLING AND DISK VIEW (0.3.6)
+Time sampling starts in MRE phase steps. Selecting Top pressure disk resets
+the displacement field to Shear (SV) and view elevation to +25 degrees.
+
+DISPLACEMENT VECTORS (0.3.6)
+Arrows are restored on the horizontal cut and exposed vertical faces.
+Horizontal arrows show the in-plane radial displacement; vertical-face
+arrows show radial and axial displacement in the selected field/frame.
+They follow the animation phase. Black palette: white arrows; white palette:
+black arrows. Vector gain adjusts shared visual magnification (0 hides them).
+Both phantoms use one full-domain spectral vector bound, fixed across depth
+and time for the selected field/frame. Arrows are magnified, not drawn at
+physical geometric scale. Color limits are unaffected by vector gain.
+
+DEFAULTS AND PLOT CONTRAST (0.3.6)
+Phantom A: storage 2 kPa, loss 0.2 kPa.
+Phantom B: storage 5 kPa, loss 1 kPa.
+Startup cut depth: 100 mm (middle of the default 200 mm phantom).
+Top pressure disk default diameter: 100 mm.
+Black (awave) uses a black 3-D plot background with white geometry outlines,
+axes and text. White (blue-white-red) uses a white background with black
+outlines, axes and text. Titles and colorbar text change with the palette.
+
+DISPLAY OPTIONS (0.3.6)
+Vibrating rigid container shows the cut through the bottom; dotted outlines
+show geometry above the cut. Top pressure disk shows the top through the cut;
+dotted outlines show geometry below it. Its initial +25 degree viewing elevation
+shows the top face; negative elevation looks upward at the selected cut face.
+Zero-motion color selects Black (awave) or White (blue-white-red) for both
+phantoms. Color limits remain shared and fixed across depth, time and palette
+changes; changing the displayed field component can change its automatic bound.
+The physical solution is unchanged by cutting or changing palette.
+
+TWO-MATERIAL COMPARISON (0.3.6)
+Set independent G' and G'' above Phantom A and B. Left-hand settings,
+including material model and density, apply to both. Startup A: G'=2 kPa, G''=0.2 kPa; B: G'=5 kPa, G''=1 kPa.
+Cut depth is measured below the original top. Solid outlines show the retained portion; dotted outlines show the omitted
+portion according to the selected vibration method. Changing the
+cut does not change the full simulated geometry or boundary conditions.
+Color limits, camera angles and playback are shared for fair comparison.
+Save includes both solutions in simulations{1} and simulations{2}; the
+legacy simulation variable contains Phantom A. Python is unchanged.
+
+MRE PHANTOM - WINDOWS INSTALLATION AND USE
+
+VERSION 0.3.6: TOP PRESSURE DISK AND VIBRATING RIGID CONTAINER
+
+MATLAB is NOT required. MATLAB Runtime is free: users do not need to buy
+MATLAB, MATLAB Compiler, or a MATLAB license to run this application.
+
+INSTALL THE APP
+1. Download the MREPhantom_*_Setup installer supplied with this release.
+2. Run the installer and choose the application installation folder.
+3. If prompted, allow it to download and install the free MATLAB Runtime
+   from MathWorks. The web installer requires an Internet connection.
+4. Launch MREPhantom.exe from the installed application folder.
+   The first launch can take longer while the Runtime initializes.
+
+MANUAL MATLAB RUNTIME DOWNLOAD
+Official download page:
+https://www.mathworks.com/products/compiler/matlab-runtime.html
+For this release, choose R2026a, Windows 64-bit, Update 4 or newer
+within R2026a. A different release (for example R2026b) is not a substitute.
+Unzip the Runtime download, run its setup program, and follow its prompts.
+Then install/launch MRE Phantom. MATLAB Runtime does not require activation.
+For later app releases, check BUILD_INFO.txt for the MATLAB build version.
+Runtime must match that release at the same update level or newer.
+
+The standard app installer downloads Runtime as needed. It does not contain
+the full offline Runtime download. For offline computers, obtain Runtime on
+an Internet-connected computer and transfer it, or request an offline bundle.
+If organizational installation rules apply, ask your IT administrator to
+install the application and Runtime. Do not disable security software.
+
+USING THE SIMULATOR
+Choose Vibration method:
+- Top pressure disk preserves the original circular pressure-source model.
+- Vibrating rigid container prescribes vertical translation of the container,
+  such as table-driven excitation. Gel is bonded to sidewall and bottom.
+  Startup defaults: Vibrating rigid container with Bonded lid. The gel is
+  bonded to the lid as well as the sidewall and bottom. Choose Free surface
+  for an open top or a lid that is not bonded to the gel.
+  Set Container peak motion in micrometers: this is the actual container
+  displacement amplitude, NOT the massage-gun stroke or an inferred pressure.
+  The app does not model the gun/table transfer function or contact loss.
+  Relative view subtracts rigid translation; laboratory view includes it.
+  Color defaults to axial motion to display concentric patterns. The finite
+  cylinder includes compressional motion, reflections and interference;
+  relative motion is not a pure shear-wave separation. Physical amplitudes
+  may be small even when auto-scaled rings look prominent.
+  Disk pressure/diameter do not apply in this mode.
+  Each material panel checks the computed field after Update fields. An amber
+  warning indicates a substantial standing-like signature (a heuristic).
+  Try increasing loss modulus or changing diameter/height, then recalculate.
+  No parameters change automatically. A negative or inconclusive result
+  does not rule out interference. Geometry changes can shift resonances;
+  improvement is not guaranteed. See README.md for criteria and limitations.
+  Use measured loss when simulating a particular gel. Higher loss changes
+  phase speed/wavelength too and may strongly reduce useful signal.
+  Material shear lambda is computed from the moduli, density and frequency;
+  stationary ring spacing should not be used by itself to infer stiffness.
+
+Both vibration methods show the automatic standing-pattern panel. For Top
+pressure disk it assesses slow axial motion (surface + shear), independently
+of the display selector. Suggestions refer to loss modulus and disk diameter;
+this half-space model has no wall echoes. Phantom dimensions change the
+sampled region, not reflecting boundaries. No settings change automatically.
+
+Adjust frequency, storage modulus G', loss modulus G'', geometry and source
+pressure, then click Update fields. Use Play, phase, depth, and view controls
+to inspect the calculated field. Playback is deliberately slowed.
+Save asks you to select a writable folder. It creates a timestamped subfolder
+containing control_panel.png and simulation.mat (numerical data and settings).
+MATLAB is not required to view the PNG. The MAT file is for further analysis;
+the app does not currently reload saved sessions.
+
+MODEL SCOPE
+This is an exploratory simulation of homogeneous isotropic viscoelastic
+material. Kelvin-Voigt and springpot models are available. Top pressure disk
+uses a half-space with matched side/bottom continuation and no wall echoes.
+Vibrating rigid container uses a finite axisymmetric cylinder with prescribed
+bonded boundary motion; finite-boundary effects are included. No container
+flexibility, slip, nonlinear behavior or measured impact waveform is modeled.
+See README.md and INTERACTIVE_PHANTOM.txt for assumptions,
+sampling limitations, and interpretation of the displayed wave components.
+This release is a research simulation, not a validated clinical instrument.
+
+TROUBLESHOOTING
+- Missing Runtime: install the exact MATLAB release specified above.
+- Failed save: choose a writable folder with sufficient free disk space.
+- Low-loss/large-grid calculation warning: use the parameter guidance shown
+  by the app; the solver intentionally rejects some expensive combinations.
+- Startup error: include the message and MREPhantom_startup_error.txt from
+  your Windows temporary folder when reporting the issue to the distributor.
+- Include app version, Windows version, parameters and reproduction steps
+  when reporting a problem. No automatic update mechanism is included.
+
+Official installation documentation:
+https://www.mathworks.com/help/compiler/install-the-matlab-runtime.html

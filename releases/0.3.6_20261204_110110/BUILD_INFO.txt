@@ -1,0 +1,6 @@
+MRE Phantom 0.3.6
+Built: 04-Dec-2026 11:02:41
+MATLAB: 26.1.0.3312084 (R2026a) Update 4
+Platform: PCWIN64
+Runtime delivery: web
+Source validation passed. Runtime-only machine acceptance testing is a separate release step.

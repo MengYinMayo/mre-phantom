@@ -68,7 +68,8 @@ if testGUI
     app=mre_phantom_app('on'); clean=onCleanup(@()app.Close()); %#ok<NASGU>
     app.Controls.method.Value='Top pressure disk'; app.Controls.method.ValueChangedFcn([],[]); app.Update();
     assert(~isempty(app.GetSimulation()));
-    assert(strcmp(app.Controls.view.Value,'Slow: surface + shear'));
+    assert(strcmp(app.Controls.view.Value,'Shear (SV)'));
+    assert(app.Controls.elevation.Value==25);
     app.Controls.fps.Value=120; app.Controls.fps.ValueChangedFcn([],[]);
     app.Controls.sampling.Value='MRE phase steps'; app.Controls.sampling.ValueChangedFcn([],[]);
     app.Controls.fps.Value=240; app.Controls.sampling.Value='Camera samples'; app.Controls.sampling.ValueChangedFcn([],[]);
