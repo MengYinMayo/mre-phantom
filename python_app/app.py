@@ -12,7 +12,8 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.colors import LinearSegmentedColormap
 from threadpoolctl import threadpool_limits
 from core import (Config, CONTAINER, TOP, VERSION, simulate, components, snapshot,
-                  recording, save_simulation)
+                  recording, save_simulation, properties)
+from cutaway import draw as draw_cutaway, palette
 
 
 class Solver(QtCore.QThread):
@@ -26,7 +27,7 @@ class Solver(QtCore.QThread):
     def run(self):
         try:
             with threadpool_limits(limits=2):
-                result=simulate(self.config,lambda a,b:self.progress.emit(a,b))
+                result=[simulate(c,lambda a,b:self.progress.emit(a,b)) for c in self.config]
             self.result.emit(result)
         except Exception:
             self.failed.emit(traceback.format_exc())
@@ -35,9 +36,9 @@ class Solver(QtCore.QThread):
 class Window(QtWidgets.QMainWindow):
     def __init__(self, auto_start=True):
         super().__init__()
-        self.setWindowTitle(f"MRE Phantom Python {VERSION} | MATLAB 0.2.4 numerical port")
+        self.setWindowTitle(f"MRE Phantom Python {VERSION} | two-material comparison")
         self.resize(1500,1000)
-        self.s=None; self.worker=None; self.dirty=True; self.busy=False; self.frame_time=0
+        self.s=None; self.simulations=[]; self.worker=None; self.dirty=True; self.busy=False; self.frame_time=0
         self.fields={}; self.labels={}; self.physical=[]
         root=QtWidgets.QWidget(); self.setCentralWidget(root)
         layout=QtWidgets.QHBoxLayout(root)
@@ -65,11 +66,13 @@ class Window(QtWidgets.QMainWindow):
         self.choice("excitation","Excitation",["Harmonic","Short multitone burst"],c.excitation)
         self.number("burstCycles","Burst length (cycles)",4,1,12,1)
         self.choice("component","Field / frame",["Container: relative","Container: laboratory"],"Container: relative",False)
-        self.choice("topColor","Top-view color",["Axial u_z","Radial u_r"],"Axial u_z",False)
-        self.choice("sideColor","Side-view color",["Axial u_z","Horizontal u_x"],"Axial u_z",False)
-        self.number("depth","Slice depth (mm)",30,0,400,1,False)
+        self.choice("topColor","Wavefield color",["Axial u_z","Radial u_r"],"Axial u_z",False)
+        self.choice("palette","Zero-motion color",["Black (awave)","White (blue-white-red)"],"Black (awave)",False)
+        self.number("azimuth","View azimuth (deg)",-45,-180,180,5,False)
+        self.number("elevation","View elevation (deg)",25,-85,85,5,False)
+        self.number("depth","Cut depth from top (mm)",100,0,400,1,False)
         self.number("colorLimit","Color limit (µm; 0 auto)",0,0,100000,.1,False)
-        self.number("arrowGain","Arrow display gain",1,.1,20,.1,False)
+        self.number("arrowGain","Vector gain (0 hides)",1,0,20,.1,False)
         self.time=QtWidgets.QSlider(QtCore.Qt.Orientation.Horizontal); self.time.setRange(0,1000)
         self.time.valueChanged.connect(self.time_changed); form.addRow("Phase / record position",self.time)
         buttons=QtWidgets.QWidget(); bl=QtWidgets.QHBoxLayout(buttons); bl.setContentsMargins(0,0,0,0)
@@ -80,17 +83,39 @@ class Window(QtWidgets.QMainWindow):
         form.addRow(buttons)
         self.metrics=QtWidgets.QLabel(); self.metrics.setWordWrap(True); self.metrics.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
         self.metrics.setStyleSheet("background:#f4f6f8;padding:7px;")
-        form.addRow(self.metrics)
+        self.metrics.hide()
         self.status=QtWidgets.QLabel("Initializing"); self.status.setWordWrap(True); form.addRow(self.status)
-        self.warning=QtWidgets.QLabel(); self.warning.setWordWrap(True); self.warning.setMinimumHeight(110); form.addRow(self.warning)
+        self.warning=QtWidgets.QLabel(); self.warning.setWordWrap(True); self.warning.setMinimumHeight(110); self.warning.hide()
         right=QtWidgets.QWidget(); rl=QtWidgets.QVBoxLayout(right); layout.addWidget(right,1)
+        materials=QtWidgets.QHBoxLayout(); rl.addLayout(materials)
+        self.material_metrics=[]; self.material_warnings=[]
+        for index in range(2):
+            group=QtWidgets.QGroupBox(f"Phantom {'AB'[index]}"); box=QtWidgets.QVBoxLayout(group)
+            edits=QtWidgets.QHBoxLayout(); box.addLayout(edits)
+            for base,label,value in (("Gp","Storage G′ (kPa)",2 if index==0 else 5),("Gpp","Loss G″ (kPa)",.2 if index==0 else 1)):
+                key=base if index==0 else base+"B"
+                if index==0:
+                    field=self.fields[key]; self.form.takeRow(field); self.labels[key].hide()
+                else:
+                    field=QtWidgets.QDoubleSpinBox(); field.setDecimals(3); field.setRange(.1 if base=="Gp" else .001,100)
+                    field.setSingleStep(.1 if base=="Gp" else .01); field.setValue(value)
+                    self.fields[key]=field; self.physical.append(field); field.valueChanged.connect(self.changed)
+                field.setMinimumWidth(70); edits.addWidget(QtWidgets.QLabel(label)); edits.addWidget(field)
+            metrics=QtWidgets.QLabel(); metrics.setWordWrap(True); box.addWidget(metrics)
+            self.material_metrics.append(metrics); materials.addWidget(group,1)
+        self.metrics=self.material_metrics[0]
         self.fig=Figure(figsize=(10,8),layout="constrained")
         self.canvas=FigureCanvasQTAgg(self.fig); rl.addWidget(self.canvas,1)
+        warnings=QtWidgets.QHBoxLayout(); rl.addLayout(warnings)
+        for index in range(2):
+            label=QtWidgets.QLabel(); label.setWordWrap(True); label.setMinimumHeight(65)
+            warnings.addWidget(label,1); self.material_warnings.append(label)
+        self.warning=self.material_warnings[0]
         capture=QtWidgets.QHBoxLayout(); rl.addLayout(capture)
         capture.addWidget(QtWidgets.QLabel("Recording rate (fps)"))
         self.fps=QtWidgets.QDoubleSpinBox(); self.fps.setRange(1,240); self.fps.setValue(240); self.fps.setDecimals(0)
         capture.addWidget(self.fps)
-        self.sampling=QtWidgets.QComboBox(); self.sampling.addItems(["Camera samples","MRE phase steps"]); capture.addWidget(self.sampling)
+        self.sampling=QtWidgets.QComboBox(); self.sampling.addItems(["MRE phase steps","Camera samples"]); capture.addWidget(self.sampling)
         self.note=QtWidgets.QLabel(); self.note.setWordWrap(True); rl.addWidget(self.note)
         self.fps.valueChanged.connect(self.display_changed); self.sampling.currentTextChanged.connect(self.display_changed)
         self.timer=QtCore.QTimer(self); self.timer.setInterval(80); self.timer.timeout.connect(self.tick)
@@ -119,11 +144,12 @@ class Window(QtWidgets.QMainWindow):
         w=self.fields[key]
         return w.currentText() if isinstance(w,QtWidgets.QComboBox) else w.value()
 
-    def config(self):
+    def config(self,index=0):
         c=Config()
         for key in ("f0","rho","pressure","burstCycles","sourceMode","containerTop","model","excitation"):
             setattr(c,key,self.value(key))
-        c.Gp=self.value("Gp")*1000; c.Gpp=self.value("Gpp")*1000
+        suffix="B" if index else ""
+        c.Gp=self.value("Gp"+suffix)*1000; c.Gpp=self.value("Gpp"+suffix)*1000
         c.radius=self.value("diameter")/2000; c.height=self.value("height")/1000
         c.sourceRadius=self.value("sourceDiameter")/2000; c.containerAmplitude=self.value("containerAmplitude")/1e6
         return c
@@ -137,8 +163,9 @@ class Window(QtWidgets.QMainWindow):
         box=self.fields["component"]
         box.blockSignals(True); box.clear()
         box.addItems(["Container: relative","Container: laboratory"] if container else ["Slow: surface + shear","Shear (SV)"])
+        box.setCurrentText("Container: relative" if container else "Shear (SV)")
         box.blockSignals(False)
-        self.fields["sideColor"].setCurrentText("Axial u_z" if container else "Horizontal u_x")
+        self.fields["elevation"].setValue(25)
         self.changed()
 
     def changed(self,*_):
@@ -150,6 +177,9 @@ class Window(QtWidgets.QMainWindow):
             self.status.setText("Parameters changed. Click Update fields; maps still show the previous calculation.")
             self.warning.setText("Assessment pending: update fields after changing parameters.")
             self.warning.setStyleSheet("background:#f1f1f1;padding:8px;")
+            self.update_material_metrics()
+            for label in self.material_warnings[1:]:
+                label.setText(self.warning.text()); label.setStyleSheet(self.warning.styleSheet())
 
     def set_busy(self,busy):
         self.busy=busy
@@ -162,8 +192,9 @@ class Window(QtWidgets.QMainWindow):
         if self.busy: return
         self.timer.stop(); self.play_button.setText("Play"); self.set_busy(True)
         try:
-            c=self.config(); c.validate()
-            self.worker=Solver(c)
+            configs=[self.config(i) for i in range(2)]
+            for c in configs: c.validate()
+            self.worker=Solver(configs)
             self.worker.progress.connect(lambda a,b:self.status.setText(f"Computing frequency {a}/{b}…"))
             self.worker.result.connect(self.accept_result); self.worker.failed.connect(self.fail)
             self.worker.start()
@@ -174,10 +205,12 @@ class Window(QtWidgets.QMainWindow):
         self.status.setText("Calculation failed. "+message.splitlines()[-1])
         self.warning.setText("Assessment unavailable: calculation failed.")
         self.warning.setStyleSheet("background:#f1f1f1;padding:8px;")
+        for label in self.material_warnings[1:]:
+            label.setText(self.warning.text()); label.setStyleSheet(self.warning.styleSheet())
         self.last_error=message
 
-    def accept_result(self,s):
-        self.s=s; self.dirty=False; self.frame_time=0
+    def accept_result(self,result):
+        self.simulations=result; s=result[0]; self.s=s; self.dirty=False; self.frame_time=0
         self.time.blockSignals(True); self.time.setValue(0); self.time.blockSignals(False)
         self.fields["depth"].blockSignals(True)
         self.fields["depth"].setMaximum(s.config.height*1000)
@@ -185,25 +218,25 @@ class Window(QtWidgets.QMainWindow):
         self.set_busy(False); self.assessment(); self.render()
         self.status.setText(f"Ready | {len(s.frequency)} frequencies | {s.config.excitation}")
 
+    def update_material_metrics(self):
+        if not hasattr(self,"material_metrics"): return
+        for index,label in enumerate(self.material_metrics):
+            c=self.config(index); p=properties(c)
+            label.setText(f"Equivalent harmonic damping ratio: {p.dampingRatio:.3f} ({100*p.dampingRatio:.1f}%) at {c.f0:g} Hz\n"
+                          f"Shear speed {p.speed:.3f} m/s | λ {p.wavelength*1000:.1f} mm | Attenuation {p.alpha:.3f} Np/m\n"
+                          f"Loss tangent {p.lossTangent:.3f} | Loss angle {p.lossAngle:.2f}° | Viscosity {p.viscosity:.3f} Pa·s")
+            label.setToolTip("Equivalent harmonic damping ratio = G″/(2G′) at the central frequency; not a measured modal ring-down ratio.")
+
     def assessment(self):
-        s=self.s; c=s.config; p=s.properties
-        self.metrics.setText(f"At {c.f0:g} Hz\nShear speed: {p.speed:.3f} m/s\nMaterial shear λ: {p.wavelength*1000:.1f} mm\n"
-            f"Attenuation: {p.alpha:.3f} Np/m ({p.alpha*20/np.log(10)/100:.3f} dB/cm)\n"
-            f"1/e distance: {p.decayLength*1000:.1f} mm | Loss tangent: {p.lossTangent:.3f}\n"
-            f"Equivalent damping: {p.dampingRatio:.3f} ({100*p.dampingRatio:.1f}%)\n"
-            f"Loss angle: {p.lossAngle:.2f}° | Equivalent viscosity: {p.viscosity:.3f} Pa·s\n"+
-            (f"Bonded side/bottom | Top: {c.containerTop}\nNominal radial-path attenuation: {100*np.exp(-2*p.alpha*c.radius):.2f}% (not an echo fraction)"
-             if c.sourceMode==CONTAINER else f"Matched exterior: no wall echoes\nPlane shear-return estimate: {100*p.roundTrip:.2f}% (not a reflected-field solution)"))
-        d=s.interference
-        if d["warning"]: text="WARNING: substantial standing-like pattern detected (heuristic)."
-        elif d["assessed"]: text="No strong standing-wave signature found by this heuristic; interference may remain."
-        else: text="Assessment inconclusive: insufficient spatial cycles or motion. This does not exclude interference."
-        if c.sourceMode==CONTAINER:
-            text+="\nTry increasing loss modulus or changing diameter/height, then Update fields. Higher loss changes wavelength; geometry shifts resonances. Improvement is not guaranteed."
-        else:
-            text+="\nTry higher loss modulus or a different pressure-disk diameter, then Update fields. This model has no wall echoes; phantom dimensions change only the sampled region."
-        self.warning.setText(text)
-        self.warning.setStyleSheet("padding:8px;background:"+("#ffe6bd;" if d["warning"] else "#f1f1f1;"))
+        self.update_material_metrics()
+        for s,label in zip(self.simulations,self.material_warnings):
+            d=s.interference
+            if d["warning"]: text="WARNING: substantial standing-like pattern detected (heuristic)."
+            elif d["assessed"]: text="No strong standing signature detected; interference may still occur."
+            else: text="Standing-wave assessment inconclusive; interference is not excluded."
+            text+=("\nTry increasing loss modulus or adjusting diameter/height; higher loss changes wavelength."
+                   if s.config.sourceMode==CONTAINER else "\nTry higher loss or a different disk diameter. Matched exterior: no wall echoes.")
+            label.setText(text); label.setStyleSheet("padding:6px;background:"+("#ffe6bd;" if d["warning"] else "#f1f1f1;"))
 
     def display_changed(self,*_):
         if self.s is not None and not self.dirty and not self.busy: self.render()
@@ -230,61 +263,51 @@ class Window(QtWidgets.QMainWindow):
         if self.s is None or self.dirty: return
         s=self.s; c=s.config
         q=recording(s,self.fps.value(),self.sampling.currentText(),self.frame_time); self.frame_time=q.time
-        component=self.value("component"); v=snapshot(s,q.time,self.value("depth")/1000,component)
-        ar,az=components(s,component); weights=abs(s.coefficient)
-        bound_r=abs(ar)@weights; bound_z=abs(az)@weights
-        side_axial=self.value("sideColor")=="Axial u_z"; top_axial=self.value("topColor")=="Axial u_z"
-        side_data=v.sideAxial if side_axial else v.sideHorizontal
-        sb=bound_z if side_axial else bound_r
-        tb=bound_z if top_axial else bound_r
-        auto=self.value("colorLimit")==0
-        side_limit=max(np.max(sb)*1e6,.001) if auto else self.value("colorLimit")
-        from scipy.interpolate import interp1d
-        top_limit=max(np.max(interp1d(s.z,tb,axis=0)(v.depth))*1e6,.001) if auto else self.value("colorLimit")
-        self.fig.clear(); grid=self.fig.add_gridspec(2,2,height_ratios=[3,1])
-        side=self.fig.add_subplot(grid[0,0]); top=self.fig.add_subplot(grid[0,1]); drive=self.fig.add_subplot(grid[1,0]); att=self.fig.add_subplot(grid[1,1])
-        im=side.imshow(side_data*1e6,extent=[-c.radius*1000,c.radius*1000,c.height*1000,0],aspect="equal",cmap=self.cmap,vmin=-side_limit,vmax=side_limit)
-        self.fig.colorbar(im,ax=side,shrink=.8,label="µm")
-        side.axhline(v.depth*1000,color="seagreen",ls="--",lw=1)
+        component=self.value("component"); axial=self.value("topColor")=="Axial u_z"
+        black=self.value("palette")=="Black (awave)"; cmap=palette(black)
+        fg="white" if black else "black"; bg="black" if black else "white"
+        limit=self.value("colorLimit"); auto=limit==0; limit=max(limit,.001); peak=0
+        for sim in self.simulations:
+            ar,az=components(sim,component); weights=abs(sim.coefficient)
+            peak=max(peak,float(np.max(np.hypot(abs(ar),abs(az))@weights)))
+            if auto: limit=max(limit,float(np.max(abs(az if axial else ar)@weights))*1e6)
+        scale=self.value("arrowGain")*min(c.radius,c.height)*1000/8/max(peak,np.finfo(float).eps)
+        self.fig.clear(); self.fig.set_facecolor(bg)
+        grid=self.fig.add_gridspec(2,2,height_ratios=[4,1]); self.comparison_axes=[]
         container=c.sourceMode==CONTAINER
-        if container:
-            side.plot(np.array([-1,-1,1,1])*c.radius*1000,[0,c.height*1000,c.height*1000,0],color="black",lw=3)
-            if c.containerTop=="Bonded lid": side.plot([-c.radius*1000,c.radius*1000],[0,0],color="black",lw=3)
-        else: side.plot([-c.sourceRadius*1000,c.sourceRadius*1000],[0,0],color="black",lw=4)
-        side.set(xlabel="Diameter coordinate (mm)",ylabel="Depth (mm)",title=f"{component}\n{self.value('sideColor')} (µm), t={q.time*1000:.1f} ms")
-        # Arrows preserve radial parity and use the same documented visual gain.
-        peak=max(np.max((abs(ar)+abs(az))@weights),np.finfo(float).eps)
-        arrow=self.value("arrowGain")*min(c.radius,c.height)*1000/12/peak
-        zi=np.unique(np.linspace(0,len(s.z)-1,15).astype(int)); xi=np.unique(np.linspace(0,len(v.sideX)-1,21).astype(int))
-        side.quiver(v.sideX[xi]*1000,s.z[zi]*1000,v.sideHorizontal[np.ix_(zi,xi)]*arrow,v.sideAxial[np.ix_(zi,xi)]*arrow,angles="xy",scale_units="xy",scale=1,width=.003)
-        axis=np.linspace(-c.radius,c.radius,151); x,y=np.meshgrid(axis,axis); radius=np.hypot(x,y)
-        profile=v.topAxial if top_axial else v.topRadial
-        top_data=np.interp(radius,s.r,profile)*1e6; top_data[radius>c.radius]=np.nan
-        im=top.imshow(top_data,extent=[-c.radius*1000,c.radius*1000,-c.radius*1000,c.radius*1000],origin="lower",cmap=self.cmap,vmin=-top_limit,vmax=top_limit)
-        self.fig.colorbar(im,ax=top,shrink=.8,label="µm")
-        from matplotlib.patches import Circle
-        top.add_patch(Circle((0,0),c.radius*1000,fill=False,color="black",lw=1))
-        if not container: top.add_patch(Circle((0,0),c.sourceRadius*1000,fill=False,color="black",ls="--"))
-        qa=np.linspace(-c.radius,c.radius,13); qx,qy=np.meshgrid(qa,qa); qr=np.hypot(qx,qy)
-        valid=(qr<c.radius)&(qr>0); radial=np.interp(qr,s.r,v.topRadial)
-        top.quiver(qx[valid]*1000,qy[valid]*1000,radial[valid]*qx[valid]/qr[valid]*arrow,radial[valid]*qy[valid]/qr[valid]*arrow,angles="xy",scale_units="xy",scale=1,width=.003)
-        top.set(xlabel="x (mm)",ylabel="y (mm)",title=f"Top view | depth {v.depth*1000:.1f} mm\n{self.value('topColor')} (µm)",aspect="equal")
-        drive.plot(s.driveTime*1000,s.drive*(c.containerAmplitude*1e6 if container else c.pressure))
-        drive.set(xlabel="Time (ms)",ylabel="µm" if container else "Pa",title="Container motion" if container else "Center normal pressure"); drive.grid(True,alpha=.3)
-        dist=np.linspace(0,max(c.height,c.radius),200); att.plot(dist*1000,np.exp(-s.properties.alpha*dist))
-        att.set(xlabel="Propagation distance (mm)",ylabel="Amplitude / initial",title="Intrinsic plane shear decay at f₀"); att.grid(True,alpha=.3)
+        for index,sim in enumerate(self.simulations):
+            ax=self.fig.add_subplot(grid[0,index],projection="3d"); self.comparison_axes.append(ax)
+            v=snapshot(sim,q.time,self.value("depth")/1000,component)
+            draw_cutaway(ax,sim,v,axial,limit,self.value("azimuth"),self.value("elevation"),cmap,scale,black)
+            crop="Cut to bottom" if container else "Top to cut"
+            ax.set_title(f"{crop}: {v.depth*1000:.1f} mm | t={q.time*1000:.1f} ms\n{self.value('topColor')} | {component}",color=fg,fontsize=9)
+        drive=self.fig.add_subplot(grid[1,0]); att=self.fig.add_subplot(grid[1,1])
+        drive.plot(s.driveTime*1000,s.drive*(c.containerAmplitude*1e6 if container else c.pressure),color="tab:cyan" if black else "tab:blue")
+        drive.set(xlabel="Time (ms)",ylabel="µm" if container else "Pa",title="Container motion" if container else "Center normal pressure")
+        dist=np.linspace(0,max(c.height,c.radius),200)
+        for sim,name in zip(self.simulations,("A","B")): att.plot(dist*1000,np.exp(-sim.properties.alpha*dist),label=name)
+        att.legend(fontsize=7); att.set(xlabel="Propagation distance (mm)",ylabel="Relative amplitude",title="Intrinsic plane shear decay at f₀")
+        for ax in (drive,att):
+            ax.set_facecolor(bg); ax.tick_params(colors=fg,labelsize=7); ax.grid(True,alpha=.2)
+            for text in (ax.title,ax.xaxis.label,ax.yaxis.label): text.set_color(fg); text.set_fontsize(8)
+            for spine in ax.spines.values(): spine.set_color(fg)
         self.canvas.draw_idle()
-        alias="CAMERA ALIASING RISK" if q.aliasRisk else "Below camera Nyquist limit"
-        self.note.setText(f"{alias}: {q.fps:g} fps; Nyquist {q.nyquist:g} Hz; highest modeled {q.maxFrequency:g} Hz; {q.samplesPerCentralCycle:.2f} frames / cycle.\nPlayback is slowed. Camera sampling is displacement sampling, not an optical/MRI acquisition model.\n"+
-            ("Container-relative view subtracts rigid translation; it is not a pure shear-wave filter. Input is actual container motion, not gun stroke." if container else "Top pressure disk: matched exterior, no side/bottom wall reflections. Slow field retains surface and shear response."))
-        self.note.setStyleSheet("color:#b04000;" if q.aliasRisk else "color:#253440;")
+        sampling=("MRE phase steps: synchronized simulation times; not an MR acquisition model."
+                  if not q.camera else f"{'CAMERA ALIASING RISK' if q.aliasRisk else 'Below camera Nyquist limit'}: {q.fps:g} fps, Nyquist {q.nyquist:g} Hz; highest modeled {q.maxFrequency:g} Hz.")
+        outlines="Solid: cut / below; dotted: geometry above cut." if container else "Solid: top / cut; dotted: geometry below cut."
+        self.note.setText(sampling+"\n"+outlines+" Vectors magnified: horizontal in-plane; vertical radial/axial.\n"+
+            ("Relative view subtracts rigid translation; it does not isolate shear waves. Input is actual container motion, not gun stroke." if container else "Top pressure disk: matched exterior, no side/bottom wall echoes. Full geometry remains simulated at every cut depth."))
 
     def export(self,folder):
         if self.s is None or self.dirty or self.busy: raise ValueError("Update fields before saving")
         folder=Path(folder); folder.mkdir(parents=True,exist_ok=True)
         view=dict(time=self.frame_time,depth_mm=self.value("depth"),component=self.value("component"),
-                  topColor=self.value("topColor"),sideColor=self.value("sideColor"),fps=self.fps.value(),sampling=self.sampling.currentText())
-        save_simulation(self.s,folder,view)
+                  topColor=self.value("topColor"),palette=self.value("palette"),vectorGain=self.value("arrowGain"),
+                  azimuth=self.value("azimuth"),elevation=self.value("elevation"),colorLimit_um=self.value("colorLimit"),
+                  vectorProjection="Horizontal: in-plane; vertical: radial/axial",fps=self.fps.value(),sampling=self.sampling.currentText())
+        save_simulation(self.s,folder,view)  # legacy A export
+        for sim,name in zip(self.simulations,("phantom_A","phantom_B")):
+            save_simulation(sim,folder/name,view)
         self.canvas.draw(); QtWidgets.QApplication.processEvents()
         self.fig.savefig(folder/"wave_fields.png",dpi=160)
         if not self.grab().save(str(folder/"control_panel.png")): raise OSError("Could not save panel image")

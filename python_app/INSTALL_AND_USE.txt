@@ -1,3 +1,17 @@
+Python 0.2.0: homogeneous A/B comparison
+Independent G-prime/G-double-prime controls above linked cutaway views.
+Equivalent harmonic damping ratio = G-double-prime/(2*G-prime), updated
+immediately when either modulus changes. Defaults: A = 2/0.2 kPa (5%);
+B = 5/1 kPa (10%). Shared density 1000 kg/m^3, geometry and material model.
+Cut depth 100 mm; pressure disk diameter 100 mm; MRE phase sampling.
+Top pressure disk starts in Shear (SV), elevation +25 degrees. Container
+view retains cut-to-bottom; disk view retains top-to-cut. Dotted lines show
+omitted geometry. Black awave / white blue-white-red palettes, matching
+outlines and vectors. Color/vector scales are shared across both complete
+fields, independent of cut depth. Vector gain 0 hides arrows. Save includes
+phantom_A and phantom_B folders plus the legacy A export at the root.
+Spherical inclusions are not supported. Python/MATLAB Runtime not required.
+
 MRE PHANTOM PYTHON — WINDOWS PORTABLE APPLICATION
 
 1. Extract the entire release ZIP to a writable folder.

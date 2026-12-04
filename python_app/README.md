@@ -1,8 +1,24 @@
 # MRE Phantom — Python desktop app
 
-Independent Python implementation of the MATLAB **0.2.4** app. All Python code,
+Independent Python implementation of the MATLAB **0.3.6** app. All Python code,
 dependencies, reference exports, test records and releases live in this folder.
 The original MATLAB source and executable are preserved in the parent folder.
+
+## Comparison interface
+
+Python 0.2.0: homogeneous A/B comparison
+Independent G-prime/G-double-prime controls above linked cutaway views.
+Equivalent harmonic damping ratio = G-double-prime/(2*G-prime), updated
+immediately when either modulus changes. Defaults: A = 2/0.2 kPa (5%);
+B = 5/1 kPa (10%). Shared density 1000 kg/m^3, geometry and material model.
+Cut depth 100 mm; pressure disk diameter 100 mm; MRE phase sampling.
+Top pressure disk starts in Shear (SV), elevation +25 degrees. Container
+view retains cut-to-bottom; disk view retains top-to-cut. Dotted lines show
+omitted geometry. Black awave / white blue-white-red palettes, matching
+outlines and vectors. Color/vector scales are shared across both complete
+fields, independent of cut depth. Vector gain 0 hides arrows. Save includes
+phantom_A and phantom_B folders plus the legacy A export at the root.
+Spherical inclusions are not supported. Python/MATLAB Runtime not required.
 
 ## Run the Windows distribution
 
@@ -59,7 +75,7 @@ or diameter does not create reflecting boundaries. Its warning therefore suggest
 loss modulus or **disk** diameter; the finite-container mode suggests loss or
 phantom dimensions. A negative warning cannot exclude interference. The warning
 uses the same interior phase-rigidity, node-count and spectral-power thresholds
-as MATLAB 0.2.4, independent of the display selector.
+as MATLAB 0.3.6, independent of the display selector.
 
 The original MATLAB strip demo remains available in the parent folder; this
 port targets the current interactive axisymmetric app, not the separate strip demo.
@@ -118,5 +134,8 @@ on the development computer; it is not a clean-machine installation test.
 | `smoke_test.py` | Source and packaged GUI tests |
 | `build.py` | Portable Windows build, third-party notices, hashes and compiled checks |
 
-Artifacts are unsigned. No publisher identity, institutional endorsement or new
-project distribution license is assigned by this port. No GitHub upload is performed.
+Windows artifacts are unsigned; Mac bundles have ad-hoc signatures without
+Developer ID or notarization. No publisher identity, institutional endorsement
+or new project distribution license is assigned by this port. The Mac workflow
+uploads tested build artifacts to GitHub Actions; it does not publish a GitHub
+Release. See [available packages](releases/README.md).

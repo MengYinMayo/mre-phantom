@@ -1,5 +1,5 @@
 function export_reference
-% Generate independent MATLAB 0.2.4 references for the Python port.
+% Generate independent MATLAB 0.3.6 references for the Python port.
 here=fileparts(mfilename('fullpath')); addpath(fileparts(here));
 out=fullfile(here,'validation','reference'); if ~isfolder(out), mkdir(out); end
 cases={}; names={};
@@ -30,5 +30,5 @@ for j=1:numel(cases)
     save(fullfile(out,[names{j} '.mat']),'s','v','q','config_json','requested','depth','component','-v7');
 end
 fid=fopen(fullfile(out,'REFERENCE_INFO.txt'),'w');
-fprintf(fid,'MATLAB %s\nReference source: MRE Phantom 0.2.4\nCases: %d\n',version,numel(cases)); fclose(fid);
+fprintf(fid,'MATLAB %s\nReference source: MRE Phantom 0.3.6\nCases: %d\n',version,numel(cases)); fclose(fid);
 end

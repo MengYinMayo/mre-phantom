@@ -62,7 +62,7 @@ def main():
         raise RuntimeError("Run validate.py --reference validation/reference first")
     if results.stat().st_mtime < max((ROOT/n).stat().st_mtime for n in ("core.py","validate.py")):
         raise RuntimeError("Numerical validation is stale; rerun validate.py")
-    if not gui.exists() or gui.stat().st_mtime < max((ROOT/n).stat().st_mtime for n in ("app.py","smoke_test.py","core.py")):
+    if not gui.exists() or gui.stat().st_mtime < max((ROOT/n).stat().st_mtime for n in ("app.py","smoke_test.py","core.py","cutaway.py","wave_palette.py","validate_display.py")):
         raise RuntimeError("GUI validation is stale; run app.py --smoke-test validation/gui_test")
     stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
     release=ROOT/"releases"/f"{VERSION}_{label}_{stamp}"
@@ -132,7 +132,7 @@ def main():
     (validation/"compiled_source_comparison.json").write_text(json.dumps(errors,indent=2))
     hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in ROOT.glob("*.py")}
     (release/"SOURCE_SHA256.json").write_text(json.dumps(hashes,indent=2))
-    info=dict(version=VERSION,matlabReference="0.2.4",python=sys.version,platform=platform.platform(),
+    info=dict(version=VERSION,matlabReference="0.3.6",python=sys.version,platform=platform.platform(),
               built=datetime.now().isoformat(),runtimeRequired="None; bundled Python and libraries",signed=False,
               separateCleanMachineTest=False,architecture=arch,
               signing="ad-hoc, not notarized" if mac else "unsigned")

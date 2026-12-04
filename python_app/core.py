@@ -1,4 +1,4 @@
-"""Python translation of MATLAB MRE Phantom 0.2.4. SI units; exp(-i omega t).
+"""Python translation of MATLAB MRE Phantom 0.3.6. SI units; exp(-i omega t).
 
 No MATLAB runtime, toolbox or engine is used. Validation against MATLAB is
 required before distributing a build; see validate.py and export_reference.m.
@@ -12,7 +12,7 @@ from scipy import sparse, special
 from scipy.sparse.linalg import spsolve
 from scipy.interpolate import interp1d
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 CONTAINER = "Vibrating rigid container"
 TOP = "Top pressure disk"
 
@@ -20,13 +20,13 @@ TOP = "Top pressure disk"
 @dataclass
 class Config:
     f0: float = 60
-    Gp: float = 3000
-    Gpp: float = 300
+    Gp: float = 2000
+    Gpp: float = 200
     rho: float = 1000
     bulk: float = 2.25e9
     radius: float = .125
     height: float = .20
-    sourceRadius: float = .015
+    sourceRadius: float = .05
     pressure: float = 10
     nr: int = 81
     nz: int = 61
@@ -37,7 +37,7 @@ class Config:
     sourceMode: str = CONTAINER
     containerAmplitude: float = 10e-6
     containerTop: str = "Bonded lid"
-    containerPointsPerWavelength: int = 12
+    containerPointsPerWavelength: int = 18
 
     def validate(self):
         positive = (self.f0, self.Gp, self.Gpp, self.rho, self.bulk,
@@ -139,7 +139,7 @@ def disk_field(c, f):
 
 def container_mesh(c):
     n = c.nr*c.nz
-    if n > 40000:
+    if n > 60000:
         raise ValueError("Container mesh exceeds 40,000 nodes.")
     r, z = np.linspace(0,c.radius,c.nr), np.linspace(0,c.height,c.nz)
     dr, dz = r[1]-r[0], z[1]-z[0]
@@ -323,7 +323,7 @@ def save_simulation(s, folder, view=None):
     folder = Path(folder); folder.mkdir(parents=True,exist_ok=True)
     arrays = {k:v for k,v in vars(s).items() if isinstance(v,np.ndarray)}
     np.savez_compressed(folder/"simulation.npz",**arrays)
-    metadata = dict(version=VERSION,matlabReference="0.2.4",config=asdict(s.config),duration=s.duration,
+    metadata = dict(version=VERSION,matlabReference="0.3.6",config=asdict(s.config),duration=s.duration,
                     view=view or {},interference=s.interference)
     (folder/"settings.json").write_text(json.dumps(jsonable(metadata),indent=2),encoding="utf-8")
     savemat(folder/"simulation.mat",dict(simulation=dict(**arrays,config=asdict(s.config),
